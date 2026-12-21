@@ -1,4 +1,4 @@
-const options={manual:true,skill:1,quality:1,hands:2,sensitivity:100,deadzone:3,swap:false,predict:true,range:36}
+const options={manual:true,skill:1,quality:1,hands:2,sensitivity:100,deadzone:3,swap:false,predict:true,range:36,boost:'both',grip:1}
 try{Object.assign(options,JSON.parse(localStorage.getItem('sunshift4.prefs'))||{})}catch{}
 function applySettings(){
  quality=options.quality;resize()
@@ -9,11 +9,11 @@ function field(key,label,choices,min,max,suffix){
  return '<label>'+label+control+'</label>'
 }
 function preferences(){
- const form=field('manual','Throttle',[[true,'Manual'],[false,'Automatic']])+field('skill','Rivals',[[0,'Club'],[1,'Pro'],[2,'Expert']])+field('quality','Graphics',[[0,'Performance'],[1,'Balanced'],[2,'High']])+field('hands','Camera steering',[[2,'Two hands'],[1,'One hand']])+field('swap','Open palm',[[false,'Brake'],[true,'Boost']])+field('predict','Motion prediction',[[true,'On'],[false,'Off']])+field('range','Full turn',null,20,55,'°')+field('sensitivity','Sensitivity',null,55,150,'%')+field('deadzone','Dead zone',null,0,10,'°')
- modal('settings','DRIVER SETUP','Settings',form+'<p>Manual throttle uses W, ↑, GAS or closed fists. Pinching activates the other pedal. One hand steers by moving sideways from its starting position. Full turn applies to two hands.</p>','Save',()=>{
+ const form=field('manual','Throttle',[[true,'Manual'],[false,'Automatic']])+field('skill','Rivals',[[0,'Club'],[1,'Pro'],[2,'Expert']])+field('quality','Graphics',[[0,'Performance'],[1,'Balanced'],[2,'High']])+field('hands','Camera steering',[[2,'Two hands'],[1,'One hand']])+field('swap','Open palm',[[false,'Brake'],[true,'Boost']])+field('boost','Boost gesture',[['both','Thumb out or pinch'],['thumb','Thumb out'],['pinch','Pinch']])+field('grip','Gesture detection',[[0,'Forgiving'],[1,'Balanced'],[2,'Precise']])+field('predict','Motion prediction',[[true,'On'],[false,'Off']])+field('range','Full turn',null,20,55,'°')+field('sensitivity','Sensitivity',null,55,150,'%')+field('deadzone','Dead zone',null,0,10,'°')
+ modal('settings','DRIVER SETUP','Settings',form+'<p>Manual throttle uses W, ↑, GAS or a gripped hand. Give a thumbs-up from your fist to boost. Open palms brake. Forgiving detection triggers sooner, Precise needs clearer shapes. One hand steers by moving sideways from its starting position. Full turn applies to two hands.</p>','Save',()=>{
   for(const key of Object.keys(options)){
    const value=$('opt'+key).value
-   options[key]=typeof options[key]==='boolean'?value==='true':Number(value)
+   options[key]=typeof options[key]==='boolean'?value==='true':typeof options[key]==='string'?value:Number(value)
   }
   applySettings();garage()
  },'Cancel',garage)

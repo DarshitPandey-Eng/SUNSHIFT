@@ -10,9 +10,10 @@ function euro(minCutoff,beta){
  }
 }
 const camBox=$('cam'),video=camBox.querySelector('video'),ctx=$('overlay').getContext('2d')
-const hand={gas:false,active:false,axis:0,brake:false,boost:false,last:0,confidence:0}
-let sent=0,prior=0,priorAt=0,lag=0,spread=0
-let worker,ready,busy,lastFrame,stable,neutral,filteredAngle,openFrames,pinchFrames,loadingTimer
+const hand={gas:false,active:false,axis:0,brake:false,boost:false,last:0,steered:0,confidence:0}
+let sent=0,prior=0,priorAt=0,lag=0,spread=0,calib=0,gripBase=0
+const reader=Gestures.reader()
+let worker,ready,busy,lastFrame,stable,neutral,filteredAngle,loadingTimer
 let session=0,localTracker=null,controller=null,stall,previewTimer
 function disposeEngine(){
  clearTimeout(loadingTimer);clearTimeout(stall)
@@ -24,15 +25,15 @@ function disposeEngine(){
 function stopWheel(){
  session++;disposeEngine();clearTimeout(previewTimer)
  video.srcObject?.getTracks().forEach(t=>t.stop());video.srcObject=null
- hand.active=hand.gas=hand.brake=hand.boost=false;hand.axis=hand.last=0
+ hand.active=hand.gas=hand.brake=hand.boost=false;hand.axis=hand.last=hand.steered=0;reader.reset()
  camBox.hidden=true;document.body.classList.remove('setup');document.body.append(camBox)
 }
 function calibration(){
- priorAt=spread=0;stable=neutral=openFrames=pinchFrames=0;filteredAngle=euro(1.35,3.3)
- hand.axis=0;hand.last=0;hand.gas=hand.brake=hand.boost=false
+ priorAt=spread=calib=0;stable=neutral=0;filteredAngle=euro(1.35,3.3);reader.reset()
+ hand.axis=0;hand.last=hand.steered=0;hand.gas=hand.brake=hand.boost=false
  const setup=options.hands===1?'Hold one fist still near the centre for 1.5 seconds, then move it sideways.':'Hold two loose fists level and shoulder-width apart for 1.5 seconds. Tilt to steer.'
  $('latency').textContent=''
- modal('align','AI WHEEL　 /　 LOCAL CAMERA','Find centre',setup+(options.manual?' Close your hand(s) to accelerate. Relax to coast.':'')+(options.swap?' Open to boost, pinch to brake.':' Open to brake, pinch to boost.'),'Use keys / touch',()=>{stopWheel();resume()},'Garage',garage)
+ modal('align','AI WHEEL　 /　 LOCAL CAMERA','Find centre',setup+(options.manual?' Grip to accelerate.':'')+(options.swap?' Open your palms to boost':' Open your palms to brake')+(options.boost==='pinch'?(options.swap?', pinch to brake.':', pinch to boost.'):options.swap?', give a thumbs-up to brake.':', give a thumbs-up from your fist to boost.'),'Use keys / touch',()=>{stopWheel();resume()},'Garage',garage)
  $('copy').append(camBox);camBox.hidden=false;document.body.classList.add('setup');$('signal').textContent=ready?'SHOW HANDS':'WAITING FOR CAMERA'
 }
 function cameraError(reason,details=''){
@@ -133,38 +134,76 @@ async function enableWheel(){
   else startTracking()
  }catch(e){if(id===session)cameraError(video.srcObject?'preview':e.name,e.message)}
 }
-function processHands(h,now){
+const PALM=[0,5,9,13,17],BONES=[[0,1,2,3,4],[0,5,6,7,8],[5,9,10,11,12],[9,13,14,15,16],[13,17,18,19,20],[17,0]]
+const gestureConfig=()=>({grip:options.grip,boost:options.boost,swap:options.swap,base:gripBase})
+// Camera preview: hand outline tinted by the current action, plus a grip meter on the left edge.
+// Fill shows how tightly you grip. The green tick is where gas starts and the red tick is where brake starts.
+function drawHands(items,state){
  ctx.clearRect(0,0,320,240)
- const p=h.map(a=>[0,5,9,13,17].reduce(([x,y],i)=>[x+(1-a[i].x)*64,y+a[i].y*48],[0,0])).sort((a,b)=>a[0]-b[0])
- for(const a of h){
-  ctx.strokeStyle='#61e5ff';ctx.lineWidth=2
-  for(const chain of [[0,1,2,3,4],[0,5,6,7,8],[5,9,10,11,12],[9,13,14,15,16],[13,17,18,19,20],[17,0]]){
+ const tone=state?.brake?'#ff7a6b':state?.boost?'#ffd84a':state?.gas?'#60ffae':'#61e5ff'
+ ctx.lineWidth=2;ctx.strokeStyle=tone
+ for(const {m} of items){
+  for(const chain of BONES){
    ctx.beginPath()
-   for(const i of chain)ctx.lineTo(320-320*a[i].x,240*a[i].y)
+   for(const i of chain)ctx.lineTo(320-320*m[i].x,240*m[i].y)
    ctx.stroke()
   }
-  for(const j of a){
-   ctx.beginPath();ctx.arc(320-320*j.x,240*j.y,3,0,7);ctx.fillStyle='#b1ffec';ctx.fill()
-  }
+  for(const j of m){ctx.beginPath();ctx.arc(320-320*j.x,240*j.y,3,0,7);ctx.fillStyle='#b1ffec';ctx.fill()}
  }
+ if(!state)return
+ const L=state.limits,top=34,span=172
+ ctx.fillStyle='#0b1626d9';ctx.fillRect(6,top-4,14,span+8)
+ ctx.fillStyle=tone;ctx.fillRect(9,top+span*(1-state.grip),8,span*state.grip)
+ for(const [v,c] of [[L.gasOn,'#60ffae'],[L.brakeOn,'#ff7a6b']]){ctx.fillStyle=c;ctx.fillRect(4,top+span*(1-v)-1,18,3)}
+ const shown=items.filter(i=>i.shape)
+ ctx.font='bold 22px Arial';ctx.textAlign='center';ctx.fillStyle='#ffd84a'
+ state.hands.forEach((s,i)=>{if(shown[i]&&(s.thumb||s.pinch))ctx.fillText('BOOST',shown[i].x,Math.max(24,shown[i].y-34))})
+}
+function processHands(res,now){
+ const raw=res.landmarks||[],aspect=(video.videoHeight||480)/(video.videoWidth||640),ratio=aspect*4/3
+ const items=raw.map((m,i)=>{
+  let x=0,y=0
+  for(const j of PALM){x+=(1-m[j].x)*64;y+=m[j].y*48}
+  return {m,x,y,shape:Gestures.shape(Gestures.points(m,res.world?.[i],aspect))}
+ }).sort((a,b)=>a.x-b.x)
  const single=options.hands===1
- if(p.length!==options.hands||(!single&&p[1][0]-p[0][0]<38)){
-  hand.gas=false;stable=openFrames=pinchFrames=0;$('signal').textContent=single?'SHOW ONE HAND':'SHOW TWO HANDS';return
+ const steerable=items.length===options.hands&&(single||items[1].x-items[0].x>=38)
+ const state=mode==='run'?reader.update(items.map(i=>i.shape).filter(Boolean),now,gestureConfig()):null
+ drawHands(items,state)
+ const apply=()=>{if(state){hand.gas=state.gas;hand.brake=state.brake;hand.boost=state.boost}}
+ const status=extra=>{
+  const tags=[]
+  if(state.brake)tags.push('BRAKE')
+  else if(state.boost)tags.push(depleted?'BOOST EMPTY':'BOOST')
+  else if(state.gas&&options.manual)tags.push('GAS')
+  trackingStatus(tags.concat(extra).join(' · '))
  }
- const [[x,y],[u,v]=[x,y]]=p,ratio=(video.videoHeight||480)/(video.videoWidth||640)*4/3
+ if(!steerable){
+  if(mode==='align'){stable=0;calib=0;$('signal').textContent=single?'SHOW ONE HAND':'SHOW TWO HANDS';return}
+  // Gestures keep working for the short grace period before tracking counts as lost.
+  apply();if(now-hand.steered>250)hand.axis*=.8
+  if(state)status([single?'SHOW ONE HAND':'SHOW TWO HANDS'])
+  return
+ }
+ const [{x,y},{x:u,y:v}=items[0]]=items
  const angle=single?(x-160)/155:Math.atan2((v-y)*ratio,u-x)
  const radius=single?43:Math.hypot(v-y,u-x)*.5
  ctx.save();ctx.translate((x+u)/2,(y+v)/2);ctx.rotate(single?angle-neutral:angle)
  ctx.strokeStyle='#d6ff45';ctx.lineWidth=6;ctx.beginPath();ctx.arc(0,0,radius,0,7);ctx.moveTo(-radius,0);ctx.lineTo(radius,0);ctx.moveTo(0,0);ctx.lineTo(0,radius);ctx.stroke();ctx.restore()
  if(mode==='align'){
   const off=abs(angle)>(single?.38:.23)
-  if(!stable||off||abs(angle-neutral)>.1){neutral=angle;stable=now;spread=0}
-  spread=lerp(spread,abs(angle-neutral),.14);neutral=lerp(neutral,angle,.15)
+  const grip=items.reduce((sum,i)=>sum+(i.shape?.curl||0),0)/items.length
+  if(!stable||off||abs(angle-neutral)>.1){neutral=angle;stable=now;spread=0;calib=grip}
+  spread=lerp(spread,abs(angle-neutral),.14);neutral=lerp(neutral,angle,.15);calib=lerp(calib,grip,.15)
   $('signal').textContent=off?(single?'CENTRE YOUR HAND':'LEVEL YOUR HANDS'):'HOLD　'+Math.min(100,Math.floor((now-stable)/15))+'%'
-  if(now-stable>=1500){document.body.append(camBox);document.body.classList.remove('setup');hand.last=now;resume();if(video.paused)video.play().catch(()=>{if(hand.active)cameraError('preview')})}
+  if(now-stable>=1500){
+   // Your relaxed grip sets where gas starts. Open hands are ignored.
+   gripBase=calib>.3?calib:0
+   document.body.append(camBox);document.body.classList.remove('setup');hand.last=now;resume();if(video.paused)video.play().catch(()=>{if(hand.active)cameraError('preview')})
+  }
   return
  }
- hand.last=now
+ hand.last=hand.steered=now
  let a=filteredAngle(angle-neutral,now*.001)
  const dt=now-priorAt,slope=(a-prior)/Math.max(12,dt)
  priorAt=now;prior=a
@@ -172,15 +211,8 @@ function processHands(h,now){
  const dead=Math.max(options.deadzone*PI/180,Math.min(.075,spread*2.4))
  const range=single?.61:options.range*PI/180
  hand.axis=Math.sign(a)*clamp((abs(a)-dead)*options.sensitivity*.01/(range-dead),0,1)
- const dist=(m,i,j)=>Math.hypot(m[i].x-m[j].x,(m[i].y-m[j].y)*ratio*.75)
- const open=h.every(m=>[8,12,16,20].filter(j=>dist(m,j,0)>dist(m,j-2,0)*1.16).length>=3)
- const fist=h.every(m=>[8,12,16,20].filter(j=>dist(m,j,0)<dist(m,j-2,0)*.96).length>=3)
- const pinch=!fist&&h.every(m=>dist(m,4,8)<.35*dist(m,5,17))
- openFrames=open?openFrames+1:0;pinchFrames=pinch?pinchFrames+1:0
- const pinching=pinchFrames>=2,opening=!pinching&&openFrames>=2
- hand.boost=options.swap?opening:pinching;hand.brake=options.swap?pinching:opening
- hand.gas=fist&&!hand.brake&&!hand.boost
- $('signal').textContent=hand.brake?'BRAKE':hand.boost?'BOOST':hand.gas&&options.manual?'GAS':'STEER　'+Math.round(hand.axis*100)+'%'
+ apply()
+ status(['STEER '+Math.round(hand.axis*100)+'%'])
 }
 function track(now){
  if(!hand.active||mode==='paused'||document.hidden)return
@@ -189,7 +221,7 @@ function track(now){
   sent=performance.now();busy=true;lastFrame=video.currentTime
   const owner=worker,id=session
   if(localTracker){
-   try{incoming(localTracker.detectForVideo(video,sent).landmarks)}
+   try{const found=localTracker.detectForVideo(video,sent);incoming({landmarks:found.landmarks,world:found.worldLandmarks})}
    catch(e){cameraError('tracking',e.message);return}
   }else{
    stall=setTimeout(()=>{if(owner===worker&&session===id)compatibility(id)},9000)
@@ -199,9 +231,9 @@ function track(now){
    }).catch(()=>{if(id===session&&owner===worker)compatibility(id)})
   }
  }
- if(mode==='run'&&now-hand.last>300){
+ if(mode==='run'&&now-hand.last>420){
   hand.gas=false;hand.axis*=.8;hand.brake=true;hand.boost=false;trackingStatus('TRACKING LOST')
-  if(now-hand.last>950)calibration()
+  if(now-hand.last>1100)calibration()
  }
 }
 window.addEventListener('pagehide',()=>{if(hand.active)garage()})
