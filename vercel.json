@@ -1,0 +1,32 @@
+{
+  "framework": null,
+  "headers": [
+    {
+      "source": "/vision/vision_wasm_internal.wasm",
+      "headers": [
+        {
+          "key": "Content-Type",
+          "value": "application/wasm"
+        }
+      ]
+    },
+    {
+      "source": "/vision/vision_wasm_nosimd_internal.wasm",
+      "headers": [
+        {
+          "key": "Content-Type",
+          "value": "application/wasm"
+        }
+      ]
+    },
+    {
+      "source": "/vision/vision_bundle.mjs",
+      "headers": [
+        {
+          "key": "Content-Type",
+          "value": "text/javascript"
+        }
+      ]
+    }
+  ]
+}

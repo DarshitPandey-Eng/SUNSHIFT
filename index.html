@@ -1,15 +1,22 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Sunshift 04 • World Tour</title><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="tour.css"></head>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Sunshift 4.5 • Gate Rush</title><meta name="description" content="Race six worlds in Sunshift 4.5. Steer by webcam, touch or keyboard, chase Gate Rush medals and take on five rivals in the World Tour.">
+<meta name="theme-color" content="#0b121e">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Sunshift Racing">
+<meta property="og:title" content="Sunshift 4.5 | Gate Rush">
+<meta property="og:description" content="Pick your racing line. Chain 24 gates, draft your rivals and drive six worlds with hand gestures, keys or touch.">
+<meta name="twitter:card" content="summary">
+<link rel="stylesheet" href="style.css"><link rel="stylesheet" href="tour.css"></head>
 <body>
 <canvas id="world"></canvas>
 <div id="garage">
-<header><div class="brand"><i></i><i></i><i></i> SUNSHIFT <sup>04</sup></div><nav><button id="tour">World Tour</button><button id="shop">Workshop</button><button id="profile" title="Driver profile and achievements" aria-label="Driver profile and achievements">Driver</button><button id="settings" aria-label="Settings">⚙</button></nav></header>
+<header><div class="brand"><i></i><i></i><i></i> SUNSHIFT <sup>4.5</sup></div><nav><button id="tour">World Tour</button><button id="shop">Workshop</button><button id="profile" title="Driver profile and achievements" aria-label="Driver profile and achievements">Driver</button><button id="settings" aria-label="Settings">⚙</button></nav></header>
 <article id="selection">
 <div class="kicker" id="conditions"></div>
-<h1 id="destination"></h1><div id="routeTabs"><button>Coast</button><button>City</button><button>Alpine</button></div>
+<h1 id="destination"></h1><div id="routeTabs"><button>Coast</button><button>City</button><button>Alpine</button><button>Canyon</button><button>Sakura</button><button>Ember</button></div>
 <button id="mission" hidden></button><div class="row"><button id="prev" aria-label="Previous car">‹</button><div class="fill"><small id="model"></small><strong id="name"></strong></div><button id="next" aria-label="Next car">›</button></div>
 <div id="stats"></div>
-<div id="modes" class="pair"><button id="race">Rival sprint</button><button id="trial">Time attack</button></div>
+<div id="modes" class="pair"><button id="race">Rival sprint</button><button id="trial">Time attack</button><button id="rush">Gate Rush</button></div><div class="pair" id="quick"><button id="pedal"></button><button id="difficulty"></button></div>
 <p id="detail"></p>
 <div class="pair actions"><button class="lime" id="drive">Drive now　↗</button><button id="hands">◉　AI wheel</button></div>
 <div class="low"><button id="help">How to play</button><span id="record"></span></div>
@@ -20,10 +27,10 @@
 <div id="chase"><span id="gap"></span><span id="remaining"></span></div><div id="goal" hidden></div><div id="progress"><div></div></div>
 <div id="tools"><button id="view" aria-label="Switch camera">CAM</button><button id="mute" aria-label="Toggle audio">♪</button><button id="pause" aria-label="Pause">Ⅱ</button></div>
 <canvas id="map" width="220" height="300"></canvas>
-<div id="speed"><strong id="km"></strong> KM/H　<b id="gear"></b><div class="meter"><div id="rpm"></div></div><small id="nitro"></small><div class="meter"><div id="charge"></div></div></div>
-<div id="notice"></div><div id="touch" hidden><button data-key="ArrowLeft">◀</button><button data-key="ArrowRight">▶</button><button data-key="KeyB">BOOST</button><button data-key="Space">DRIFT</button><button data-key="KeyS">STOP</button></div>
+<div id="speed"><small id="gasState"></small><div class="meter"><div id="gasBar"></div></div><strong id="km"></strong> KM/H　<b id="gear"></b><div class="meter"><div id="rpm"></div></div><small id="nitro"></small><div class="meter"><div id="charge"></div></div></div>
+<div id="feedback"></div><div id="notice"></div><div id="touch" hidden><button data-key="ArrowLeft">◀</button><button data-key="ArrowRight">▶</button><button data-key="KeyB">BOOST</button><button data-key="Space">DRIFT</button><button data-key="KeyS">BRAKE</button><button id="gasKey" data-key="KeyW">GAS</button></div>
 </div>
 <div id="saveWarning" hidden>Browser storage unavailable. Progress is temporary.</div><div id="veil" hidden><section><small id="eyebrow"></small><h2 id="heading"></h2><div id="copy"></div><div class="pair"><button id="primary" class="lime"></button><button id="secondary"></button></div></section></div>
 <div id="cam" hidden><video muted playsinline></video><canvas id="overlay" width="320" height="240"></canvas><small id="latency"></small><small id="signal">LOADING</small></div>
-<script src="three.min.js"></script><script src="routes.js"></script><script src="road.js"></script><script src="drivers.js"></script><script src="cars.js"></script><script src="effects.js"></script><script src="wheel.js"></script><script src="progression.js"></script><script src="game.js"></script>
+<script src="three.min.js"></script><script src="routes.js"></script><script src="road.js"></script><script src="drivers.js"></script><script src="cars.js"></script><script src="effects.js"></script><script src="wheel.js"></script><script src="progression.js"></script><script src="skills.js"></script><script src="gates.js"></script><script src="game.js"></script>
 <script src="controls.js"></script><script src="tour.js"></script></body></html>

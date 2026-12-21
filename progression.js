@@ -8,12 +8,16 @@ const events=[
  ['Thin air',2,'time',[102,88,76],'Finish within 1:42'],
  ['Breakaway',0,'rank',[3,2,1],'Take a podium spot'],
  ['Midnight rush',1,'speed',[255,280,310],'Reach 255 km/h'],
- ['Crown run',2,'rank',[1,1,1],'Win the final sprint']
+ ['Crown run',2,'rank',[1,1,1],'Win the alpine sprint'],
+ ['Dust trail',3,'time',[99,83,72],'Finish within 1:39'],
+ ['Petal slide',4,'drift',[160,380,680],'Drift for 160 m'],
+ ['Last ember',5,'rank',[1,1,1],'Win the final sprint']
 ]
 const saveKey='sunshift4.driver'
 const profile={xp:0,races:0,wins:0,drift:0,peak:0,clean:0,improved:0,stars:Array(9).fill(0),cars:{},used:[],daily:'',choice:0}
 let durable=true
 try{Object.assign(profile,JSON.parse(localStorage.getItem(saveKey))||{})}catch{durable=false}
+while(profile.stars.length<events.length)profile.stars.push(0)
 const totalStars=()=>profile.stars.reduce((a,b)=>a+b,0)
 const cleared=()=>profile.stars.filter(Boolean).length
 const level=()=>1+Math.floor(profile.xp/300)
@@ -49,21 +53,21 @@ const badges=[
  ['Veteran','Reach driver level 5',()=>level()>=5],
  ['World champion','Win Crown Run',()=>profile.stars[8]>0],
  ['Full house','Race all six cars',()=>profile.used.length===6],
- ['Golden season','Earn all 27 stars',()=>totalStars()===27]
+ ['Golden season','Earn 27 stars',()=>totalStars()>=27]
 ]
-const dailyGoal=()=>Math.floor(Date.now()/86400000)%3
+const dailyGoal=()=>Math.floor(Date.now()/86400000)%6
 const dayKey=()=>new Date().toISOString().slice(0,10)
 let current=-1,peak=0,runSettled=false
 function scoreEvent(i){
  const [, ,kind,limits]=events[i]
  if(i===0)return 1+Number(elapsed<=100)+Number(elapsed<=81)
- if(i===8)return rank===1?1+Number(penalty<=6)+Number(penalty===0):0
+ if(i===8||i===11)return rank===1?1+Number(penalty<=6)+Number(penalty===0):0
  const metric={rank,time:elapsed,hits:penalty,speed:peak,drift:driftMeters}[kind]
  return limits.filter(x=>['speed','drift'].includes(kind)?metric>=x:metric<=x).length
 }
 function starText(i){
  if(i===0)return 'Finish · 1:40 · 1:21'
- if(i===8)return 'Win · win with ≤6 hits · win clean'
+ if(i===8||i===11)return 'Win · win with ≤6 hits · win clean'
  const [, ,kind,limits]=events[i]
  return limits.map(x=>kind==='time'?format(x):kind==='rank'?'P'+x:kind==='drift'?x+' m':kind==='hits'?x+' hits':x+' km/h').join(' · ')
 }
@@ -87,7 +91,7 @@ function award(pb){
  const messages=[]
  if(daily)messages.push('Daily course +100 XP')
  if(level()>oldLevel)messages.push('Level '+level()+(oldLevel<7?' · tuning point earned':''))
- if(oldCount<cleared()&&cleared()%3===0)messages.push('Unlocked '+fleet[2+cleared()/3].name)
+ if(oldCount<cleared()&&cleared()<=9&&cleared()%3===0)messages.push('Unlocked '+fleet[2+cleared()/3].name)
  badges.forEach(([name,_,test],i)=>{if(!before[i]&&test())messages.push('◆ '+name)})
  saveDriver()
  return {stars,xp,messages}

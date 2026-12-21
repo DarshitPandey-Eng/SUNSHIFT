@@ -68,8 +68,8 @@ function pine(p,h){
  cone(p,h*.055,h*.8,4,0x342c39)
  for(let k=0;k<3;k++)cone(p.clone().add(new V(0,h*(.12+.22*k),0)),h*(.245-k*.047),h*.47,6,course===2?[0x25465b,0x72a4b6,0xd5f7ff][k]:[0x104147,0x145354,0x227061][k])
 }
-const tunnel=s=>course===1?s>=2800&&s<3020:s>=2020&&s<2380
-const bridge=s=>(s>=600&&s<1000)||(s>=3280&&s<3680)
+const tunnel=s=>course===3?s>=3600&&s<3800:course===4?false:course===5?s>=1232&&s<1456:course===1?s>=2800&&s<3020:s>=2020&&s<2380
+const bridge=s=>course===3?s>=1860&&s<2120:course===4?s>=2976&&s<3200:course===5?s>=2160&&s<2740:(s>=600&&s<1000)||(s>=3280&&s<3680)
 function gantry(s,finish){
  for(let side of [-1,1]){
   strip(s,s+1,side*7,side*7,0,7,0x192f44)
@@ -84,7 +84,7 @@ function rebuild(){
  while(ground.children.length){const obj=ground.children[ground.children.length-1];ground.remove(obj);obj.geometry.dispose();obj.material.dispose()}
  seed=81;path()
  const r=route(),u=sky.material.uniforms
- u.haze.value.setHex(r.haze);u.zenith.value.setHex(r.sky);u.night.value=Number(course===1)
+ u.haze.value.setHex(r.haze);u.zenith.value.setHex(r.sky);u.night.value=Number(course===1||course===5)
  scene.fog.color.setHex(r.haze);scene.fog.density=r.fog
  sun.color.setHex(r.sun);sun.intensity=course===1?.52:.86;ambient.intensity=course===1?.74:.96
  lake.material.color.setHex(r.water)
@@ -125,7 +125,7 @@ function rebuild(){
     band(13,side>0?54:20,-1,side>0?-8:-40,0xc08f61)
     if(s%20===0)palm(s,side*10,6+random()*5)
     if(side>0&&s%16===0)cone(at(s,34,-10),17+random()*6,20+random()*38,8,0xb46149,3)
-   }else{
+   }else if(course>=3){landscape(s,side,band)}else{
    band(7,18,-.2,-1,0xf6faff);band(18,58,-1,-9,0xc7deee)
    if(s%8===0){
     let l=10+random()*12
@@ -141,7 +141,7 @@ function rebuild(){
    for(let k of [-1,1])quad(sign(.25,1.57+.6*k),sign(.78,1.57+.6*k),sign(1.39,1.57),sign(.86,1.57),0xe0ff30)
   }
  }
- if(course!==1&&s%80===0)for(let side of course===0?[1]:[-1,1]){
+ if(course!==1&&course!==5&&s%80===0)for(let side of course===0?[1]:[-1,1]){
   const h=90+random()*185,r=h*.92,p=at(s,side*(260+random()*150),-79)
   cone(p,r,h,8,course===0?0xb67565:0x526681);if(course===2)cone(p.clone().add(new V(0,.71*h,0)),r*.30,h*.30,8,0xfff4ea)
  }

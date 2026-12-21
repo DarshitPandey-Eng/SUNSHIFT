@@ -10,21 +10,21 @@ function euro(minCutoff,beta){
  }
 }
 const camBox=$('cam'),video=camBox.querySelector('video'),ctx=$('overlay').getContext('2d')
-const hand={active:false,axis:0,brake:false,boost:false,last:0,confidence:0}
+const hand={gas:false,active:false,axis:0,brake:false,boost:false,last:0,confidence:0}
 let sent=0,prior=0,priorAt=0,lag=0,spread=0
 let worker,ready,busy,lastFrame,stable,neutral,filteredAngle,openFrames,pinchFrames,loadingTimer
 function stopWheel(){
  clearTimeout(loadingTimer);worker?.terminate();worker=null
  video.srcObject?.getTracks().forEach(t=>t.stop());video.srcObject=null
- hand.active=ready=busy=hand.brake=hand.boost=false;hand.axis=hand.last=0
+ hand.active=ready=busy=hand.gas=hand.brake=hand.boost=false;hand.axis=hand.last=0
  camBox.hidden=true;document.body.classList.remove('setup');document.body.append(camBox)
 }
 function calibration(){
  priorAt=spread=0;stable=neutral=openFrames=pinchFrames=0;filteredAngle=euro(1.35,3.3)
- hand.axis=0;hand.last=0;hand.brake=hand.boost=false
+ hand.axis=0;hand.last=0;hand.gas=hand.brake=hand.boost=false
  const setup=options.hands===1?'Hold one fist still near the centre for 1.5 seconds, then move it sideways.':'Hold two loose fists level and shoulder-width apart for 1.5 seconds. Tilt to steer.'
  $('latency').textContent=''
- modal('align','AI WHEEL　 /　 LOCAL CAMERA','Find centre',setup+(options.swap?' Open to boost, pinch to brake.':' Open to brake, pinch to boost.'),'Use keys / touch',()=>{stopWheel();resume()},'Garage',garage)
+ modal('align','AI WHEEL　 /　 LOCAL CAMERA','Find centre',setup+(options.manual?' Close your hand(s) to accelerate. Relax to coast.':'')+(options.swap?' Open to boost, pinch to brake.':' Open to brake, pinch to boost.'),'Use keys / touch',()=>{stopWheel();resume()},'Garage',garage)
  $('copy').append(camBox);camBox.hidden=false;document.body.classList.add('setup');$('signal').textContent=ready?'SHOW HANDS':'STARTING CAMERA'
 }
 function wheelError(){
@@ -69,7 +69,7 @@ function processHands(h,now){
  }
  const single=options.hands===1
  if(p.length!==options.hands||(!single&&p[1][0]-p[0][0]<38)){
-  stable=openFrames=pinchFrames=0;$('signal').textContent=single?'SHOW ONE HAND':'SHOW TWO HANDS';return
+  hand.gas=false;stable=openFrames=pinchFrames=0;$('signal').textContent=single?'SHOW ONE HAND':'SHOW TWO HANDS';return
  }
  const [[x,y],[u,v]=[x,y]]=p,ratio=(video.videoHeight||480)/(video.videoWidth||640)*4/3
  const angle=single?(x-160)/155:Math.atan2((v-y)*ratio,u-x)
@@ -94,11 +94,13 @@ function processHands(h,now){
  hand.axis=Math.sign(a)*clamp((abs(a)-dead)*options.sensitivity*.01/(range-dead),0,1)
  const dist=(m,i,j)=>Math.hypot(m[i].x-m[j].x,(m[i].y-m[j].y)*ratio*.75)
  const open=h.every(m=>[8,12,16,20].filter(j=>dist(m,j,0)>dist(m,j-2,0)*1.16).length>=3)
- const pinch=h.every(m=>dist(m,4,8)<.35*dist(m,5,17))
+ const fist=h.every(m=>[8,12,16,20].filter(j=>dist(m,j,0)<dist(m,j-2,0)*.96).length>=3)
+ const pinch=!fist&&h.every(m=>dist(m,4,8)<.35*dist(m,5,17))
  openFrames=open?openFrames+1:0;pinchFrames=pinch?pinchFrames+1:0
  const pinching=pinchFrames>=2,opening=!pinching&&openFrames>=2
  hand.boost=options.swap?opening:pinching;hand.brake=options.swap?pinching:opening
- $('signal').textContent=hand.brake?'BRAKE':hand.boost?'BOOST':'STEER　'+Math.round(hand.axis*100)+'%'
+ hand.gas=fist&&!hand.brake&&!hand.boost
+ $('signal').textContent=hand.brake?'BRAKE':hand.boost?'BOOST':hand.gas&&options.manual?'GAS':'STEER　'+Math.round(hand.axis*100)+'%'
 }
 function track(now){
  if(!hand.active||mode==='paused')return
@@ -107,7 +109,7 @@ function track(now){
   createImageBitmap(video).then(frame=>{if(owner===worker)owner.postMessage(frame,[frame]);else frame.close()}).catch(()=>{if(owner===worker)wheelError()})
  }
  if(mode==='run'&&now-hand.last>300){
-  hand.axis*=.8;hand.brake=true;hand.boost=false;$('signal').textContent='TRACKING LOST'
+  hand.gas=false;hand.axis*=.8;hand.brake=true;hand.boost=false;$('signal').textContent='TRACKING LOST'
   if(now-hand.last>950)calibration()
  }
 }

@@ -1,7 +1,7 @@
 function starsUI(n){return '<span class="stars">'+'★'.repeat(n)+'<i>'+'★'.repeat(3-n)+'</i></span>'}
 function setEvent(i){
  if(i>cleared()||i>=events.length)return
- current=i
+ rushMode=false;current=i
  if(i>=0){solo=events[i][2]!=='rank';chooseRoute(events[i][1])}
  garage()
 }
@@ -10,7 +10,7 @@ function tour(){
   const locked=i>cleared()
   return '<button class="event track'+track+'" data-event="'+i+'" '+(locked?'disabled':'')+'><small>0'+(i+1)+'　/　'+routes[track].name.toUpperCase()+'</small><strong>'+name+'</strong><span>'+goal+'</span><footer>'+(locked?'CLEAR ROUND '+i:starsUI(profile.stars[i])+'　↗')+'</footer></button>'
  }).join('')
- modal('tour','CHAMPIONSHIP　 /　 '+totalStars()+' OF 27 STARS','World Tour','<p>Earn one star to advance. Every three rounds unlock a car. Replay events to improve your rating.</p><main class="cards">'+cards+'</main>',cleared()===9?'Replay final':'Continue　↗',()=>setEvent(Math.min(cleared(),8)),'Free play',()=>setEvent(-1))
+ modal('tour','CHAMPIONSHIP　 /　 '+totalStars()+' OF 36 STARS','World Tour','<p>Earn one star to advance. Rounds 3, 6 and 9 unlock cars. Replay events to improve your rating.</p><main class="cards">'+cards+'</main>',cleared()===12?'Replay final':'Continue　↗',()=>setEvent(Math.min(cleared(),11)),'Free play',()=>setEvent(-1))
  for(const el of document.querySelectorAll('[data-event]'))el.onclick=()=>setEvent(Number(el.dataset.event))
 }
 $('tour').onclick=$('mission').onclick=tour
@@ -46,13 +46,13 @@ function workshop(){
 $('shop').onclick=workshop
 function showResults(reward,saved,pb,cam){
  const {stars,xp,messages}=reward
- const i=current,next=i>=0&&i<8&&stars>0
- const headline=i>=0?(stars?(i===8?'Champion!':'Round clear'):'Try again'):solo?(pb?'New best!':'Run complete'):rank===1?'Victory!':'Place '+rank+' / 6'
+ const i=current,next=i>=0&&i<11&&stars>0
+ const headline=i>=0?(stars?(i===11?'Champion!':'Round clear'):'Try again'):solo?(pb?'New best!':'Run complete'):rank===1?'Victory!':'Place '+rank+' / 6'
  const objective=i<0?'':'<header class="rating">'+starsUI(stars)+'<small>'+events[i][4]+'</small></header>'
  const stats=[['Time',format(elapsed)],['Previous best',format(oldBest)],['Peak',peak+' km/h'],['Drift',Math.floor(driftMeters)+' m'],['Hits',penalty],['Position',solo?'Solo':rank+' / 6']]
  const score='<main class="stats results">'+stats.map(([k,v])=>'<span>'+k+'<strong>'+v+'</strong></span>').join('')+'</main>'
  const rivalsList=solo?'':'<details><summary>Rival results</summary>'+pack.slice().sort((a,b)=>a.finished&&b.finished?a.time-b.time:b.s-a.s).map(r=>'<div>'+r.driver.name+' · '+r.driver.style+' <b>'+(r.time?format(r.time):Math.round(END-r.s)+' m left')+'</b></div>').join('')+'</details>'
- const bonus='<div><b>+ '+xp+' XP</b><b>LEVEL '+level()+'</b></div><progress value="'+profile.xp%300+'" max="300"></progress>'+messages.map(m=>'<p class="unlocked">'+m+'</p>').join('')
+ const bonus=(!solo?'<p>Clean passes '+skills.passes+'　•　Draft '+skills.draftTime.toFixed(1)+' s</p>':'')+'<div><b>+ '+xp+' XP</b><b>LEVEL '+level()+'</b></div><progress value="'+profile.xp%300+'" max="300"></progress>'+messages.map(m=>'<p class="unlocked">'+m+'</p>').join('')
  modal('finish',fleet[choice].name.toUpperCase()+'　 /　 '+(i>=0?events[i][0]:(solo?'TIME ATTACK':'RIVAL SPRINT')),headline,objective+score+bonus+rivalsList+(saved?'':'Record storage unavailable.'),next?'Next round　↗':'Race again',next?()=>setEvent(i+1):()=>begin(cam),'Garage',garage)
  if((stars||(!solo&&rank===1)||solo&&pb&&i<0)&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
   const shower=document.createElement('aside')

@@ -1,4 +1,4 @@
-const options={quality:1,hands:2,sensitivity:100,deadzone:3,swap:false,predict:true,range:36}
+const options={manual:true,skill:1,quality:1,hands:2,sensitivity:100,deadzone:3,swap:false,predict:true,range:36}
 try{Object.assign(options,JSON.parse(localStorage.getItem('sunshift4.prefs'))||{})}catch{}
 function applySettings(){
  quality=options.quality;resize()
@@ -9,8 +9,8 @@ function field(key,label,choices,min,max,suffix){
  return '<label>'+label+control+'</label>'
 }
 function preferences(){
- const form=field('quality','Graphics',[[0,'Performance'],[1,'Balanced'],[2,'High']])+field('hands','Camera steering',[[2,'Two hands'],[1,'One hand']])+field('swap','Open palm',[[false,'Brake'],[true,'Boost']])+field('predict','Motion prediction',[[true,'On'],[false,'Off']])+field('range','Full turn',null,20,55,'°')+field('sensitivity','Sensitivity',null,55,150,'%')+field('deadzone','Dead zone',null,0,10,'°')
- modal('settings','DRIVER SETUP','Settings',form+'<p>Pinching activates the other pedal. One hand steers by moving sideways from its starting position. Full turn applies to two hands.</p>','Save',()=>{
+ const form=field('manual','Throttle',[[true,'Manual'],[false,'Automatic']])+field('skill','Rivals',[[0,'Club'],[1,'Pro'],[2,'Expert']])+field('quality','Graphics',[[0,'Performance'],[1,'Balanced'],[2,'High']])+field('hands','Camera steering',[[2,'Two hands'],[1,'One hand']])+field('swap','Open palm',[[false,'Brake'],[true,'Boost']])+field('predict','Motion prediction',[[true,'On'],[false,'Off']])+field('range','Full turn',null,20,55,'°')+field('sensitivity','Sensitivity',null,55,150,'%')+field('deadzone','Dead zone',null,0,10,'°')
+ modal('settings','DRIVER SETUP','Settings',form+'<p>Manual throttle uses W, ↑, GAS or closed fists. Pinching activates the other pedal. One hand steers by moving sideways from its starting position. Full turn applies to two hands.</p>','Save',()=>{
   for(const key of Object.keys(options)){
    const value=$('opt'+key).value
    options[key]=typeof options[key]==='boolean'?value==='true':Number(value)
@@ -25,7 +25,7 @@ function chooseRoute(i){
  if(i!==course){course=i;rebuild()}
  const r=route()
  document.documentElement.style.setProperty('--lime',r.color)
- $('conditions').textContent='0'+(course+1)+' / 03　 •　'+r.label+'　 •　4.80 KM'
+ $('conditions').textContent='0'+(course+1)+' / 06　 •　'+r.label+'　 •　4.80 KM'
  const [one,two]=r.name.toUpperCase().split(' ')
  $('destination').innerHTML=one+'<br><em>'+two+'</em>'
  tabs.forEach((b,j)=>{b.classList.toggle('selected',i===j);b.setAttribute('aria-pressed',i===j)})
@@ -35,3 +35,12 @@ function chooseRoute(i){
 }
 tabs.forEach((el,i)=>el.onclick=()=>chooseRoute(i))
 chooseRoute(0);applySettings()
+
+$('pedal').onclick=()=>{options.manual=!options.manual;applySettings();select(0)}
+$('difficulty').onclick=()=>{options.skill=(options.skill+1)%3;applySettings();select(0)}
+function setupControls(){
+ $('pedal').textContent=options.manual?'Throttle · Manual':'Throttle · Auto'
+ $('difficulty').textContent='Rivals · '+['Club','Pro','Expert'][options.skill]
+ $('difficulty').disabled=solo
+ $('gasKey').hidden=!options.manual
+}

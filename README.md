@@ -1,89 +1,82 @@
-# SUNSHIFT 04 • World Tour
+# Sunshift Racing 4.5 · Gate Rush
 
-Extract the full ZIP. The game runs entirely in the browser. It includes the 3D renderer, vision model and source. Keep the files together.
+**Turn your hands into a steering wheel.**
 
-## Start a race
+Sunshift is a 3D arcade racer that runs in your browser. Hold your hands up to a webcam and tilt them to steer. You can also race with a keyboard or touch controls without granting camera access.
 
-1. For keyboard or touch, open **index.html** in a modern browser with WebGL enabled.
-2. For webcam steering on Windows, install Python 3.8 or newer if needed, then double-click **Start-Windows.bat**. Keep the console open. On macOS or Linux run `python3 launch.py` from this folder. Use Chrome or Edge and allow camera access. The launcher serves only to the local machine. Close the console to stop the server.
-3. Pick a course. Drag across the garage to rotate the camera. Change cars with the arrows.
-4. Choose **Rival sprint** for a six-car race or **Time attack** for three timed sectors against your own best ghost. Press **Drive now** or **AI wheel**.
+## Your first race
 
-For the first run, try the Ion RS on Pacific Coast. The Ion has the quickest launch and highest grip. The Apex GT balances speed and grip. The Vanta R has the highest top speed but slides more.
+Pick the **Ion RS** and **Pacific Coast** for a forgiving first drive. Choose **Drive now** for keyboard or touch, or **AI wheel** for webcam controls. Manual acceleration is the default. Hold W, ↑, the touch GAS button or closed fists. Release to coast. Click Throttle in the garage to switch to automatic. For the first few turns, try short steering inputs and save your boost for the straights.
 
-## World Tour
+| Mode | Goal |
+| --- | --- |
+| World Tour | Clear 12 events, earn up to 36 stars and unlock three more cars. |
+| Gate Rush | Choose a path through 24 gates and chase a personal score on each course. |
+| Rival Sprint | Start sixth and overtake five computer-controlled drivers. |
+| Time Attack | Set a time, then race a ghost of your best run through three sectors. |
 
-Open **World Tour** in the header. Choose the first unlocked round or press **Continue**. Pick your car and control method in the garage. A single star opens the next round. Reach the finish for your result to count. Open World Tour and choose **Free play** to pick any route and mode.
+## Gate Rush
 
-| Round | 1 star | 2 stars | 3 stars |
-| --- | --- | --- | --- |
-| First light | Finish | 1:40 | 1:21 |
-| Street lights | 1:50 | 1:32 | 1:17 |
-| Snow line | Top 5 | Top 3 | Win |
-| Sideways | Drift 100 m | 300 m | 600 m |
-| Clean sweep | At most 8 hits | At most 4 hits | No hits |
-| Thin air | 1:42 | 1:28 | 1:16 |
-| Breakaway | Top 3 | Top 2 | Win |
-| Midnight rush | Reach 255 km/h | 280 km/h | 310 km/h |
-| Crown run | Win | Win with at most 6 hits | Win without contact |
+Gold gates score 350. Wider cyan gates score 150 and add 35 boost. Steer the centre of your car through the arch. One gate counts per row. A drift adds 150 points, or a boost adds 100. The multiplier reaches 2× at four consecutive gates and 3× at seven. Missing a row or making contact breaks the chain. Scores are saved separately by course and car.
 
-Rounds 3, 6 and 9 unlock the Solstice S, Pulse X and Spectre LM respectively. The garage arrows cycle through unlocked cars. For Midnight rush, try the Vanta R with a full boost meter on a straight.
+Bronze requires 4,000 points, silver 8,500 and gold 13,800. Take the same route again to compare scores.
 
-## Driver profile and workshop
+## Rival sprint
 
-Select the **LV** button for your level, lifetime stats, daily course and 12 achievements. The daily course rotates at midnight UTC. Finish there once each day for 100 bonus XP. Every finish awards 100 XP. A sprint victory adds 60 XP, a clean run adds 40 XP, and each new career star adds 70 XP. Replays retain the highest star rating.
+Use the Rivals button for Club, Pro (default) or Expert. Opponents plan passes and can spend boost on clear straights in Pro and Expert. Their pace accounts for car class and track conditions. Following a rival 6–22 m behind on the same line charges boost. The first clean pass on each rival awards 12 boost. In Time Attack the live ghost delta shows how far ahead or behind you are in seconds.
 
-Every 300 XP grants a level. Levels 2 through 7 each grant one upgrade point per car. Open **Workshop** to allocate those points. A car can use at most three points in any single category. Minus buttons refund points so you can change your setup. Paint, wheel colour, stripes and rear wing are free cosmetic options. All workshop changes save automatically.
+## Driving controls
 
-V4 uses a fresh browser profile and keeps V3 separate. Use the same launcher and browser each time for consistent access to your progress. Clearing site data removes local progress.
-
-## Courses
-
-| 4.8 km course | Conditions | How to approach it |
+| Action | Keyboard | Default webcam controls |
 | --- | --- | --- |
-| Pacific Coast | Dry, sunset | Save boost for the straights. Practise steering through the long bends. |
-| Neon District | Night rain, 90% base grip | Slow down before the bend. Accelerating through the tightest part can push you wide. |
-| Alpine Fury | Snow, 82% base grip | Turn in early and use shorter steering inputs. Leave space when passing. |
-
-Braking, cornering and rival speed respond to grip. Auto throttle is on. Drifting charges boost. An empty boost meter must recover to 12% before it can fire again.
-
-| Action | Keyboard | Default AI wheel |
-| --- | --- | --- |
-| Turn | A / D or left / right | Lower the hand on the side you want to turn toward |
+| Accelerate | W or up | Close both fists, or one fist in single-hand mode |
+| Steer | A / D or left / right | Lower the hand on the side you want to turn toward |
 | Brake | S or down | Open both palms |
-| Drift | Hold Space while steering above 72 km/h | Tilt sharply above 72 km/h |
+| Drift | Hold Space while turning above 72 km/h | Tilt sharply above 72 km/h |
 | Boost | Hold B | Pinch each thumb to its index finger |
-| View | C | CAM |
+| Switch view | C | CAM button |
 | Pause | Esc | Pause button |
 | Restart | R | R |
-| Sound | M | Note button |
 
-Touch devices show on-screen controls. Landscape is recommended. Use **Settings** in the garage to save preferences for this browser.
+On a touchscreen, use the on-screen buttons. Landscape orientation gives you more room to steer.
 
-## AI wheel
+### Camera setup
 
-- **Two hands** — use even lighting and keep both hands in view. Hold two loose fists level for 1.5 seconds to establish the centre. Choose a smaller full-turn angle if tilting is uncomfortable.
-- **One hand** — select one hand before starting. Hold one fist near the centre and keep the other out of frame. Move sideways to steer. Open or pinch the visible hand for the pedals.
-- **Tuning** — increase the dead zone if your car wanders. Lower sensitivity if you overshoot. Motion prediction adds a small, bounded correction for tracking delay. Open palm and pinch can exchange roles.
-- **Preview** — the skeleton shows detected landmarks. Inference loop time includes browser frame transfer and processing. It is not a measurement of total input latency.
-- **Tracking loss** — the car brakes after a brief interruption and pauses for recalibration after about a second. Pausing keeps camera access active. Return to the garage or close the tab to release it.
-- The bundled MediaPipe worker processes one frame at a time locally. Video is not recorded or sent to an external service. If camera setup fails, check browser permission, close other camera apps and use the launcher or HTTPS.
+In even lighting, hold two loose fists level and shoulder-width apart for 1.5 seconds. Settings lets you adjust sensitivity, change the dead zone, swap gestures or choose one-handed steering. In one-handed mode, move your fist sideways from its starting position.
 
-## Performance and saves
+If tracking drops, the car brakes and then pauses for recalibration. Return to the garage to release the camera. Camera frames are processed locally using MediaPipe. The game does not record or upload video.
 
-Performance mode lowers rendering resolution and particle count and disables skid marks and projected road lighting. Balanced is the default. High adds real-time shadows. Reduce quality if frame rate is low. The environments use procedural low-poly scenery, stylized light effects and preset weather.
+## Courses and progression
 
-Times are kept separately by mode, course and car. In Time Attack the first run creates a local replay. Look for the turquoise wireframe once it is clear of your car. A negative split at 1.6 or 3.2 km means you are ahead. Only the first 15 minutes of a replay are captured. Records stay in the browser and are tied to the address, including the port. Direct file play and the local launcher use separate storage.
+- **Pacific Coast** has dry roads and sweeping bends at sunset.
+- **Neon District** has rain, reduced grip and illuminated city streets.
+- **Alpine Fury** has snow, tight turns and the lowest grip of the three courses.
 
-## Source
+- **Red Canyon** winds between sandstone mesas and desert cacti.
+- **Sakura Pass** climbs through flowering trees and vermilion gates.
+- **Ember Rift** crosses lava channels and basalt towers at night.
 
-The project uses plain JavaScript and a 120 Hz arcade simulation. No build step is needed. For static hosting, serve .mjs as JavaScript and .wasm as application/wasm over HTTPS.
+Each course is 4.8 km long. Earn one star to advance to the next World Tour round. Rounds 3, 6 and 9 unlock the Solstice S, Pulse X and Spectre LM. Visit the **Workshop** to change paint, stripes, wheel colour and the rear wing. Spend level-up points on the engine, tyres and brakes, or reassign them to try another setup.
 
-- progression.js and tour.js manage championship rules, driver progression, tuning and rewards.
-- routes.js and road.js define scenery, geometry, elevations and bend profiles.
-- cars.js and effects.js draw the cars, tyre marks, lighting and weather.
-- drivers.js contains the five rival profiles and lane decisions.
-- controls.js, wheel.js and tracker.js manage settings and camera processing.
-- game.js controls the race, vehicle dynamics, ghost, audio, HUD and menus.
+Open **LV** to see your daily course, personal stats and 12 achievements. Progress, preferences and best runs are stored in the current browser and are specific to the site address. Clearing site data removes them.
 
-Third-party components include Three.js r128 (MIT, THREE-LICENSE.txt) and Google MediaPipe Tasks Vision and hand landmark model (vision/LICENSE.txt).
+## Run locally
+
+Use a modern browser with WebGL enabled. From the folder containing index.html, start a local server with Python 3.
+
+```sh
+python -m http.server 8792 --bind 127.0.0.1
+```
+
+Open [the local game](http://127.0.0.1:8792/). On systems where the Python command is python3, use that instead. For camera access, use localhost or HTTPS.
+
+## Deploy on Vercel
+
+Import this repository as a static project. Keep index.html, vercel.json and the vision folder together at the repository root. Choose the Other framework preset and leave the build command empty. No environment variables or database are needed for V4.5. Deploy to the same production domain and use the same browser to keep your V4 profile. A different address or port has separate local storage. After deployment, test both Drive now and AI wheel on the production address.
+
+## Technology and credits
+
+The game uses JavaScript, Three.js, WebGL, Web Audio and MediaPipe Hand Landmarker. A Web Worker handles camera inference separately from the race loop.
+
+- [Three.js](https://threejs.org/) · [MIT license](THREE-LICENSE.txt)
+- [MediaPipe](https://github.com/google-ai-edge/mediapipe) · [Bundled license](vision/LICENSE.txt)

@@ -24,7 +24,7 @@ lightBrush.fillStyle=gradient;lightBrush.fillRect(0,0,128,128)
 const headlights=part(scene,new T.PlaneGeometry(8,21),new T.MeshBasicMaterial({map:new T.CanvasTexture(beamTex),transparent:true,opacity:.32,color:0xbddfff,blending:T.AdditiveBlending,depthWrite:false}),0,0,0)
 function atmosphere(now){
  const race=mode==='run',p=player,live=race&&!tunnel(p.s)
- headlights.visible=race&&(course===1||tunnel(p.s))&&quality>0
+ headlights.visible=race&&(course===1||course===5||tunnel(p.s))&&quality>0
  if(headlights.visible){
   orient(headlights,p.s+10,p.x*.88,.22);headlights.rotateX(-PI/2)
  }
@@ -38,13 +38,14 @@ function atmosphere(now){
  }else lastSkid=null
  trackMarks.visible=race
  const wet=course===1
- const show=course!==0&&(live||mode==='menu')
+ snow.material.color.setHex(course===4?0xff95c5:course===5?0xffad50:0xffffff)
+ const show=course!==0&&course!==3&&(live||mode==='menu')
  snow.visible=show&&!wet;rain.visible=show&&wet
  if(!show)return
  const t=now*.001,n=[160,450,1000][quality]
  precip.setDrawRange(0,2*n)
  for(let i=0;i<n;i++){
-  const j=6*i,x=(i*13.419%32)-16+(wet?0:sin(t+i)),y=10-(i*7.312+t*(wet?15:1.7))%15,z=(i*3.297+(race?p.s:t)*.64)%32-29
+  const j=6*i,x=(i*13.419%32)-16+(wet?0:sin(t+i)),y=course===5?(i*8.321+t*2.8)%14-4:10-(i*7.312+t*(wet?15:1.7))%15,z=(i*3.297+(race?p.s:t)*.64)%32-29
   drops[j]=x;drops[j+1]=y;drops[j+2]=z
   drops[j+3]=x+(wet?.053:1.4);drops[j+4]=y+(wet?.48:2.6);drops[j+5]=z+(wet?-.23:-2)
  }
