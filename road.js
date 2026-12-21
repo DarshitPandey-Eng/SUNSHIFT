@@ -3,8 +3,16 @@ const $=id=>document.getElementById(id),T=THREE,V=T.Vector3,{sin,cos,abs,PI}=Mat
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),lerp=(a,b,f)=>a+(b-a)*f
 const scene=new T.Scene(),camera=new T.PerspectiveCamera(61,1,.08,1650)
 const renderer=new T.WebGLRenderer({canvas:$('world'),antialias:true,powerPreference:'high-performance'})
+let scale=1,slow=0,fast=0
+function adapt(seconds){
+ if(quality===2||seconds<=0)return
+ slow=seconds>.023?slow+1:Math.max(0,slow-2)
+ fast=seconds<.018?fast+1:0
+ const target=slow>=24?Math.max(.7,scale-.1):fast>=210?Math.min(1,scale+.1):scale
+ if(Math.abs(target-scale)>.01){scale=target;slow=fast=0;resize()}
+}
 const resize=()=>{
- renderer.setPixelRatio(Math.min(devicePixelRatio,[.8,1.35,2][quality],Math.sqrt([850000,1950000,3500000][quality]/(innerWidth*innerHeight))))
+ renderer.setPixelRatio((quality===2?1:scale)*Math.min(devicePixelRatio,[.8,1.35,2][quality],Math.sqrt([850000,1950000,3500000][quality]/(innerWidth*innerHeight))))
  renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix()
 }
 onresize=resize;resize()
@@ -33,6 +41,13 @@ for(let s=base;s<=END+400;s++){
  points.push([px,pz]);px+=sin(heading(s+.5));pz-=cos(heading(s+.5))
 }
 }
+function visibleRoad(anchor,menu){
+ const far=[510,760,1100][quality]
+ for(const chunk of ground.children){
+  const delta=chunk.userData.end-anchor
+  chunk.visible=delta>-(menu?far:130)&&delta<far+205
+ }
+}
 function at(s,l=0,y=0){
  const j=Math.floor(s)-base,f=s-Math.floor(s),p=points[j],q=points[j+1],a=heading(s)
  return new V(lerp(p[0],q[0],f)+cos(a)*l,height(s)+y+bank(s)*l,lerp(p[1],q[1],f)+sin(a)*l)
@@ -49,11 +64,11 @@ function tri(a,b,c,color){
  for(const p of [a,b,c]){verts.push(p.x,p.y,p.z);cols.push(co.r,co.g,co.b)}
 }
 function quad(a,b,c,d,col){tri(a,b,d,col);tri(b,c,d,col)}
-function flush(){
+function flush(end){
  const g=new T.BufferGeometry()
  g.setAttribute('position',new T.Float32BufferAttribute(verts,3));g.setAttribute('color',new T.Float32BufferAttribute(cols,3))
  g.computeVertexNormals();const mesh=new T.Mesh(g,new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide}))
- mesh.receiveShadow=mesh.castShadow=true;ground.add(mesh)
+ mesh.receiveShadow=mesh.castShadow=true;mesh.userData.end=end;ground.add(mesh)
  verts=[];cols=[]
 }
 function strip(s,e,l,r,y,z,col){quad(at(s,l,y),at(s,r,z),at(e,r,z),at(e,l,y),col)}
@@ -146,9 +161,9 @@ function rebuild(){
   cone(p,r,h,8,course===0?0xb67565:0x526681);if(course===2)cone(p.clone().add(new V(0,.71*h,0)),r*.30,h*.30,8,0xfff4ea)
  }
  if(s===0||s===END||s===1600||s===3200)gantry(s,s===END)
- if(s%200===0)flush()
+ if(s%200===0)flush(s+4)
 }
-flush()
+flush(END+300)
 }
 const lake=new T.Mesh(new T.PlaneGeometry(9000,9000),new T.MeshBasicMaterial({color:0x3298ae}));lake.rotation.x=-PI/2;lake.position.set(0,-18,-2200);scene.add(lake)
 

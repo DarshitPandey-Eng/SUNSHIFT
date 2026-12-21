@@ -1,4 +1,4 @@
-# Sunshift Racing 4.5 · Gate Rush
+# Sunshift Racing 4.6 · Gate Rush
 
 **Turn your hands into a steering wheel.**
 
@@ -60,6 +60,17 @@ Each course is 4.8 km long. Earn one star to advance to the next World Tour roun
 
 Open **LV** to see your daily course, personal stats and 12 achievements. Progress, preferences and best runs are stored in the current browser and are specific to the site address. Clearing site data removes them.
 
+## Camera troubleshooting in 4.6
+
+Open the game directly in a current Chrome or Edge tab on HTTPS or localhost. Select AI Wheel. Allow camera access. The preview should appear before local hand tracking finishes loading. Keep the tab visible while it loads. A progress label shows the compressed model download. Compatibility mode runs detection on the main thread at a lower rate if the worker fails.
+
+- Permission blocked — check permissions for this specific site and your operating system.
+- Camera busy — close other tabs or apps using the same webcam.
+- Tracking unavailable — check the displayed asset name and redeploy the entire archive. Keep the .bin files unchanged. They contain the compressed model and WebAssembly runtime.
+- Retry restarts the camera and tracker without losing the current race. Choose keyboard or touch to proceed without video. The camera shuts off when you return to the garage.
+
+Performance and Balanced graphics modes lower rendering resolution during sustained slow frames. High retains its full configured resolution. Progress uses the V4 storage keys and stays on the same browser and site address.
+
 ## Run locally
 
 Use a modern browser with WebGL enabled. From the folder containing index.html, start a local server with Python 3.
@@ -72,11 +83,11 @@ Open [the local game](http://127.0.0.1:8792/). On systems where the Python comma
 
 ## Deploy on Vercel
 
-Import this repository as a static project. Keep index.html, vercel.json and the vision folder together at the repository root. Choose the Other framework preset and leave the build command empty. No environment variables or database are needed for V4.5. Deploy to the same production domain and use the same browser to keep your V4 profile. A different address or port has separate local storage. After deployment, test both Drive now and AI wheel on the production address.
+Import this repository as a static project. Extract this web ZIP. Place all files side by side in the repository root with index.html and vercel.json, including the camera .bin files. There is no separate vision folder in this build. Choose the Other framework preset and leave the build command empty. No environment variables or database are needed for V4.6. Deploy to the same production domain and use the same browser to keep your V4 profile. A different address or port has separate local storage. After deployment, test both Drive now and AI wheel on the production address.
 
 ## Technology and credits
 
 The game uses JavaScript, Three.js, WebGL, Web Audio and MediaPipe Hand Landmarker. A Web Worker handles camera inference separately from the race loop.
 
 - [Three.js](https://threejs.org/) · [MIT license](THREE-LICENSE.txt)
-- [MediaPipe](https://github.com/google-ai-edge/mediapipe) · [Bundled license](vision/LICENSE.txt)
+- [MediaPipe](https://github.com/google-ai-edge/mediapipe) · [Bundled license](VISION-LICENSE.txt)

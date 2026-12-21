@@ -103,3 +103,7 @@ input{accent-color:var(--lime);max-width:125px}
  #detail{font-size:13px;margin:6px 0;min-height:35px}
  .low{margin-top:2px}
 }
+#problem{overflow-wrap:anywhere;color:#ffdaae}
+#useKeys{width:100%;margin-bottom:4px}
+#cam video{background:#141c27}
+#cam #signal{white-space:normal;overflow-wrap:anywhere}

@@ -173,7 +173,10 @@ function step(dt){
  if(p.s>=END)finish()
 }
 const map=$('map').getContext('2d')
+let lastMap=-1
 function drawMap(){
+ if(elapsed>=lastMap&&elapsed-lastMap<.066)return
+ lastMap=elapsed
  map.clearRect(0,0,220,300)
  const p=player,dir=heading(p.s),anchor=at(p.s)
  function xy(s,x){
@@ -210,7 +213,9 @@ function hud(){
  skillsHud();drawMap()
 }
 function render(dt,now){
- if(mode==='menu'||mode==='help'||mode==='settings'||mode==='tour'||mode==='driver'){
+ const menuView=['menu','help','settings','tour','driver'].includes(mode)
+ visibleRoad(menuView?route().garage:player.s,menuView)
+ if(menuView){
   const mobile=innerWidth<=700,a=orbit+1.01+.095*sin(now*.00042),l=mobile?Math.max(7.8,5.95/camera.aspect):Math.max(6.95,11.8/camera.aspect)
   camera.position.copy(at(route().garage+cos(a)*l,sin(a)*l,2.06+.25*sin(now*.00045)))
   const centre=at(route().garage,0,.68)
@@ -269,11 +274,22 @@ for(let b of document.querySelectorAll('[data-key]')){
  b.oncontextmenu=e=>e.preventDefault()
 }
 onblur=pause;document.onvisibilitychange=()=>{if(document.hidden)pause()}
-let prev=performance.now(),acc=0
+let prev=performance.now(),acc=0,renderedAt=-1000,renderedMode,skippedDt=0
 function frame(now){
  const dt=clamp((now-prev)/1000,0,.15);prev=now
- track(now);acc+=dt
- while(acc>=stepSize){step(stepSize);acc-=stepSize}
- render(dt,now);mix();requestAnimationFrame(frame)
+ track(now)
+ if(mode==='run'){
+  adapt(dt)
+  acc+=dt
+  while(acc>=stepSize){step(stepSize);acc-=stepSize}
+ }else acc=0
+ skippedDt+=dt
+ // The camera worker runs independently of background scene redraws.
+ const interval=mode==='run'?0:mode==='menu'?(drag!==null?0:32):mode==='align'?120:220
+ if(mode!==renderedMode||now-renderedAt>=interval){
+  render(Math.min(.15,skippedDt),now);mix()
+  renderedAt=now;renderedMode=mode;skippedDt=0
+ }
+ requestAnimationFrame(frame)
 }
 choice=Number.isInteger(profile.choice)&&profile.choice>=0&&profile.choice<fleet.length?profile.choice:0;garage();requestAnimationFrame(frame)

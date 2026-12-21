@@ -13,10 +13,18 @@ const camBox=$('cam'),video=camBox.querySelector('video'),ctx=$('overlay').getCo
 const hand={gas:false,active:false,axis:0,brake:false,boost:false,last:0,confidence:0}
 let sent=0,prior=0,priorAt=0,lag=0,spread=0
 let worker,ready,busy,lastFrame,stable,neutral,filteredAngle,openFrames,pinchFrames,loadingTimer
+let session=0,localTracker=null,controller=null,stall,previewTimer
+function disposeEngine(){
+ clearTimeout(loadingTimer);clearTimeout(stall)
+ worker?.terminate();worker=null
+ controller?.abort();controller=null
+ localTracker?.close();localTracker=null
+ ready=busy=false
+}
 function stopWheel(){
- clearTimeout(loadingTimer);worker?.terminate();worker=null
+ session++;disposeEngine();clearTimeout(previewTimer)
  video.srcObject?.getTracks().forEach(t=>t.stop());video.srcObject=null
- hand.active=ready=busy=hand.gas=hand.brake=hand.boost=false;hand.axis=hand.last=0
+ hand.active=hand.gas=hand.brake=hand.boost=false;hand.axis=hand.last=0
  camBox.hidden=true;document.body.classList.remove('setup');document.body.append(camBox)
 }
 function calibration(){
@@ -25,33 +33,105 @@ function calibration(){
  const setup=options.hands===1?'Hold one fist still near the centre for 1.5 seconds, then move it sideways.':'Hold two loose fists level and shoulder-width apart for 1.5 seconds. Tilt to steer.'
  $('latency').textContent=''
  modal('align','AI WHEEL　 /　 LOCAL CAMERA','Find centre',setup+(options.manual?' Close your hand(s) to accelerate. Relax to coast.':'')+(options.swap?' Open to boost, pinch to brake.':' Open to brake, pinch to boost.'),'Use keys / touch',()=>{stopWheel();resume()},'Garage',garage)
- $('copy').append(camBox);camBox.hidden=false;document.body.classList.add('setup');$('signal').textContent=ready?'SHOW HANDS':'STARTING CAMERA'
+ $('copy').append(camBox);camBox.hidden=false;document.body.classList.add('setup');$('signal').textContent=ready?'SHOW HANDS':'WAITING FOR CAMERA'
 }
-function wheelError(){
+function cameraError(reason,details=''){
+ const info={
+  protocol:['Open the secure site','Open the HTTPS game address directly or use the local launcher.'],
+  frame:['Open in a new tab','This preview cannot access the camera. Open the game directly in a browser tab.'],
+  NotAllowedError:['Permission blocked','Allow camera access for this site in the browser and in your device privacy settings.'],
+  NotReadableError:['Camera busy','Close other apps or tabs using this camera, then retry.'],
+  NotFoundError:['No camera found','Connect or enable a camera and retry.'],
+  preview:['Video unavailable','The camera did not supply a live video stream. Try another camera or browser.'],
+  tracking:['Tracking unavailable','Camera access worked. The hand tracker could not start.'],
+  ended:['Camera disconnected','The video stream stopped. Reconnect the camera or check your browser settings.']
+ }[reason]||['Camera unavailable','Check that your browser can start video capture.']
  stopWheel()
- modal('error','CAMERA OFF','Try another input','Use localhost or HTTPS, allow camera access and check that the camera is free. Keyboard and touch are available immediately.','Use keys / touch',resume,'Garage',garage)
+ modal('error','AI WHEEL　 /　 '+(reason==='tracking'?'HAND TRACKING':'CAMERA'),info[0],info[1]+'<p id="problem"></p><button id="useKeys">Continue with keys or touch</button>','Retry',enableWheel,'Garage',garage)
+ $('problem').textContent=String(details).slice(0,240)
+ $('useKeys').onclick=resume
+ if(reason==='frame'){
+  const a=document.createElement('a');a.href=location.href;a.target='_blank';a.rel='noopener';a.textContent='Open game in new tab ↗';a.style.color='var(--lime)';$('problem').append(a)
+ }
+}
+function trackingStatus(text){
+ if(text!==$('signal').textContent)$('signal').textContent=text
+}
+function incoming(data){
+ clearTimeout(stall);busy=false
+ if(mode!=='run'&&mode!=='align')return
+ lag=performance.now()-sent
+ $('latency').textContent=(localTracker?'COMPATIBILITY':'WORKER')+' • '+Math.round(lag)+' ms'
+ processHands(data,performance.now())
+}
+function startTracking(owner){
+ const id=session
+ function fallback(e){
+  if(id!==session||worker!==owner)return
+  console.warn('Worker tracking failed',e)
+  compatibility(id)
+ }
+ try{
+  owner=worker=new Worker(new URL('tracker.js',document.baseURI))
+  owner.onerror=e=>{e.preventDefault();fallback(e.message)}
+  owner.onmessageerror=()=>fallback('Unreadable worker response')
+  owner.onmessage=({data})=>{
+   if(id!==session||owner!==worker)return
+   if(data.progress){trackingStatus(data.progress);return}
+   if(data.error){
+    if(/\.bin (returned|is incomplete)/.test(data.error))cameraError('tracking',data.error)
+    else fallback(data.error)
+    return
+   }
+   if(data==='ready'){clearTimeout(loadingTimer);ready=true;trackingStatus('SHOW HANDS');return}
+   incoming(data)
+  }
+  loadingTimer=setTimeout(()=>fallback('Worker startup timed out'),90000)
+  owner.postMessage(null)
+ }catch(e){compatibility(id)}
+}
+async function compatibility(id){
+ if(id!==session)return
+ disposeEngine()
+ trackingStatus('Switching to compatibility mode…')
+ controller=new AbortController()
+ const signal=controller.signal
+ loadingTimer=setTimeout(()=>{if(id===session)cameraError('tracking','Model loading timed out. Check your connection and retry.')},90000)
+ try{
+  const {loadTracker}=await import('./vision-loader.mjs')
+  if(id!==session)return
+  const local=await loadTracker(t=>{if(id===session)trackingStatus(t)},signal)
+  if(id!==session){local.close();return}
+  clearTimeout(loadingTimer);localTracker=local;ready=true;trackingStatus('SHOW HANDS')
+ }catch(e){if(id===session)cameraError('tracking',e.message)}
 }
 async function enableWheel(){
+ stopWheel();const id=session
+ if(!isSecureContext||!navigator.mediaDevices?.getUserMedia){cameraError('protocol');return}
+ if(self!==top&&document.featurePolicy?.allowsFeature('camera')===false){cameraError('frame');return}
  hand.active=true;calibration()
- let owner
  try{
-  owner=worker=new Worker('tracker.js')
-  owner.onerror=()=>{if(worker===owner)wheelError()}
-  owner.onmessage=({data})=>{
-   if(worker!==owner)return
-   busy=false
-   if(data==='ready'){ready=true;return}
-   if(typeof data==='string'){console.warn(data);wheelError();return}
-   lag=performance.now()-sent
-   $('latency').textContent='INFERENCE LOOP  '+Math.round(lag)+' ms'
-   processHands(data,performance.now())
+  let stream
+  try{
+   stream=await navigator.mediaDevices.getUserMedia({video:{width:{ideal:640},height:{ideal:480},frameRate:{ideal:24,max:30},facingMode:{ideal:'user'}},audio:false})
+  }catch(e){
+   if(id!==session)return
+   if(e.name!=='OverconstrainedError')throw e
+   stream=await navigator.mediaDevices.getUserMedia({video:true,audio:false})
   }
-  owner.postMessage(null)
-  loadingTimer=setTimeout(()=>{if(worker===owner&&!ready)wheelError()},20000)
-  const stream=await navigator.mediaDevices.getUserMedia({video:{width:{ideal:640},height:{ideal:480},facingMode:'user'},audio:false})
-  if(owner!==worker){stream.getTracks().forEach(t=>t.stop());return}
-  video.srcObject=stream;lastFrame=-1;await video.play()
- }catch{if(!owner||owner===worker)wheelError()}
+  if(id!==session){stream.getTracks().forEach(t=>t.stop());return}
+  const cameraTrack=stream.getVideoTracks()[0]
+  if(!cameraTrack){stream.getTracks().forEach(t=>t.stop());cameraError('NotFoundError');return}
+  cameraTrack.onended=()=>{if(id===session)cameraError('ended')}
+  video.muted=true;video.playsInline=true;video.srcObject=stream;lastFrame=-1;sent=0
+  trackingStatus('OPENING VIDEO')
+  previewTimer=setTimeout(()=>{if(id===session)cameraError('preview')},15000)
+  await video.play()
+  if(id!==session)return
+  clearTimeout(previewTimer);trackingStatus('CAMERA READY • LOADING AI')
+  if(typeof Worker==='undefined'||typeof createImageBitmap!=='function'||typeof OffscreenCanvas==='undefined')compatibility(id)
+  else startTracking()
+ }catch(e){if(id===session)cameraError(video.srcObject?'preview':e.name,e.message)}
 }
 function processHands(h,now){
  ctx.clearRect(0,0,320,240)
@@ -81,7 +161,7 @@ function processHands(h,now){
   if(!stable||off||abs(angle-neutral)>.1){neutral=angle;stable=now;spread=0}
   spread=lerp(spread,abs(angle-neutral),.14);neutral=lerp(neutral,angle,.15)
   $('signal').textContent=off?(single?'CENTRE YOUR HAND':'LEVEL YOUR HANDS'):'HOLD　'+Math.min(100,Math.floor((now-stable)/15))+'%'
-  if(now-stable>=1500){document.body.append(camBox);document.body.classList.remove('setup');hand.last=now;resume()}
+  if(now-stable>=1500){document.body.append(camBox);document.body.classList.remove('setup');hand.last=now;resume();if(video.paused)video.play().catch(()=>{if(hand.active)cameraError('preview')})}
   return
  }
  hand.last=now
@@ -103,13 +183,25 @@ function processHands(h,now){
  $('signal').textContent=hand.brake?'BRAKE':hand.boost?'BOOST':hand.gas&&options.manual?'GAS':'STEER　'+Math.round(hand.axis*100)+'%'
 }
 function track(now){
- if(!hand.active||mode==='paused')return
- if(ready&&!busy&&video.readyState>=2&&lastFrame!==video.currentTime){
-  sent=performance.now();busy=true;lastFrame=video.currentTime;const owner=worker
-  createImageBitmap(video).then(frame=>{if(owner===worker)owner.postMessage(frame,[frame]);else frame.close()}).catch(()=>{if(owner===worker)wheelError()})
+ if(!hand.active||mode==='paused'||document.hidden)return
+ const interval=localTracker?83:quality===0?55:40
+ if(ready&&!busy&&video.readyState>=2&&lastFrame!==video.currentTime&&now-sent>=interval){
+  sent=performance.now();busy=true;lastFrame=video.currentTime
+  const owner=worker,id=session
+  if(localTracker){
+   try{incoming(localTracker.detectForVideo(video,sent).landmarks)}
+   catch(e){cameraError('tracking',e.message);return}
+  }else{
+   stall=setTimeout(()=>{if(owner===worker&&session===id)compatibility(id)},9000)
+   createImageBitmap(video).then(frame=>{
+    if(owner!==worker||id!==session){frame.close();return}
+    try{owner.postMessage(frame,[frame])}catch(e){frame.close();throw e}
+   }).catch(()=>{if(id===session&&owner===worker)compatibility(id)})
+  }
  }
  if(mode==='run'&&now-hand.last>300){
-  hand.gas=false;hand.axis*=.8;hand.brake=true;hand.boost=false;$('signal').textContent='TRACKING LOST'
+  hand.gas=false;hand.axis*=.8;hand.brake=true;hand.boost=false;trackingStatus('TRACKING LOST')
   if(now-hand.last>950)calibration()
  }
 }
+window.addEventListener('pagehide',()=>{if(hand.active)garage()})

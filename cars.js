@@ -25,6 +25,43 @@ const softShadow=(()=>{
  const b=c.getContext('2d');b.fillStyle='#030919';b.shadowColor='#030919';b.shadowBlur=13;b.fillRect(22,20,84,88)
  return new T.MeshBasicMaterial({map:new T.CanvasTexture(c),transparent:true,opacity:.68,depthWrite:false})
 })()
+// Bake rigid car parts into local coordinates. Moving wheels, brake lights,
+// removable wings and workshop paint retain independent transforms/materials.
+function bakeParts(parent,list,mat){
+ if(list.length<2)return
+ const pos=[],norm=[],tint=[],p=new V(),n=new V(),normal=new T.Matrix3()
+ for(const obj of list){
+  obj.updateMatrix();normal.getNormalMatrix(obj.matrix)
+  const g=obj.geometry,{position,normal:ns,color}=g.attributes
+  for(let k=0;k<(g.index?g.index.count:position.count);k++){
+   const i=g.index?g.index.getX(k):k
+   p.fromBufferAttribute(position,i).applyMatrix4(obj.matrix)
+   n.fromBufferAttribute(ns,i).applyNormalMatrix(normal)
+   pos.push(p.x,p.y,p.z);norm.push(n.x,n.y,n.z)
+   if(mat.vertexColors){
+    const c=obj.material.color
+    if(color)tint.push(c.r*color.getX(i),c.g*color.getY(i),c.b*color.getZ(i))
+    else tint.push(c.r,c.g,c.b)
+   }
+  }
+  parent.remove(obj)
+ }
+ const geom=new T.BufferGeometry()
+ geom.setAttribute('position',new T.Float32BufferAttribute(pos,3))
+ geom.setAttribute('normal',new T.Float32BufferAttribute(norm,3))
+ if(tint.length)geom.setAttribute('color',new T.Float32BufferAttribute(tint,3))
+ part(parent,geom,mat,0,0,0)
+}
+const trimMaterial=new T.MeshPhongMaterial({vertexColors:true,side:T.DoubleSide,specular:0x333344,shininess:50})
+function batchCar(body,wheels,flex,painted,spokes){
+ const fixed=body.children.filter(m=>m.material.isMeshPhongMaterial&&!flex.includes(m))
+ bakeParts(body,fixed.filter(m=>m.material===painted),painted)
+ bakeParts(body,fixed.filter(m=>m.material!==painted&&m.material.color!==painted.color),trimMaterial)
+ for(const {wheel} of wheels){
+  bakeParts(wheel,wheel.children.filter(m=>m.material===spokes),spokes)
+  bakeParts(wheel,wheel.children.filter(m=>m.material!==spokes),trimMaterial)
+ }
+}
 function buildCar(spec,ghost=false){
  const group=new T.Group(),body=new T.Group(),wheels=[],jets=[],lamps=[]
  group.add(body);scene.add(group)
@@ -118,6 +155,7 @@ function buildCar(spec,ghost=false){
    if(spec.type.startsWith('06'))box(body,black,side*.77,.848,1.48,.094,.162,.69)
   }
  }
+ if(!ghost)batchCar(body,wheels,[...decals,...wing],painted,spokes)
  if(ghost)group.traverse(m=>{if(m.isMesh)m.material=new T.MeshBasicMaterial({color:0x7efaff,wireframe:true,transparent:true,opacity:.32,depthWrite:false})})
  group.visible=false
  return {group,body,wheels,jets,lamps,painted,spokes,wing,decals}
