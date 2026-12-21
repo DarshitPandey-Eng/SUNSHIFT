@@ -107,3 +107,10 @@ input{accent-color:var(--lime);max-width:125px}
 #useKeys{width:100%;margin-bottom:4px}
 #cam video{background:#141c27}
 #cam #signal{white-space:normal;overflow-wrap:anywhere}
+#testSteer{margin:10px 0;text-align:center;color:var(--lime)}
+#launchCam{display:block;margin:6px auto;color:#071325;background:var(--lime);min-height:35px}
+#tryCam{color:var(--lime)}
+#centre{font-size:12px}
+#cam #signal{font-weight:900;font-size:12px}
+@media(max-width:700px){#tools{gap:3px}#tools button{padding-inline:6px;font-size:11px}#top{gap:7px}#top strong{font-size:16px}}
+@media(max-height:680px){body.setup #cam{width:190px}#veil[data-state=align] section{padding:14px}#veil[data-state=align] h2{font-size:29px}}

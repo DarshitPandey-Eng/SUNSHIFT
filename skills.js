@@ -53,6 +53,9 @@ function skillsHud(){
  const h=skills
  $('feedback').style.opacity=clamp((h.flash-elapsed)*4,0,1)
  $('gasState').textContent=braking?'BRAKE':throttle>.2?'GAS':options.manual?'COAST':'AUTO'
+ $('brakeBar').style.width=Math.round(player.pressure*100)+'%'
+ $('warning').hidden=!player.autoStop&&!player.alert
+ $('warning').textContent=player.autoStop?'AUTO BRAKE':'CAR AHEAD'
  $('gasBar').style.width=(100*throttle)+'%'
  if(rushMode){
   $('rank').textContent=h.points.toLocaleString()
@@ -65,7 +68,7 @@ function skillsHud(){
   const split=elapsed-h.ghostIndex/12
   $('gap').textContent='GHOST '+(split>0?'+':'')+split.toFixed(1)+' s'
  }
- if(count<=0&&player.v<.7&&options.manual&&throttle<.1)$('notice').textContent=hand.active?'CLOSE FISTS FOR GAS':$('touch').hidden?'HOLD W OR ↑':'HOLD GAS'
+ if(count<=0&&player.v<.7&&options.manual&&throttle<.1)$('notice').textContent=hand.active&&!options.hybrid?(options.scheme===1?'MOVE CLOSER FOR GAS':options.scheme===0?'RELEASE BRAKE':'GRIP FOR GAS'):$('touch').hidden?'HOLD W OR ↑':'HOLD GAS'
 }
 function finishRush(){
  const h=skills,pb=h.points>h.prev

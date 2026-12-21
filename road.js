@@ -37,14 +37,24 @@ const END=4800,points=[],base=-120
 function bend(s){return (heading(s+5)-heading(s-5))*.1}
 function bank(s){return -bend(s)*6}
 function path(){points.length=0;let px=0,pz=0
-for(let s=base;s<=END+400;s++){
+for(let s=base;s<=END+650;s++){
  points.push([px,pz]);px+=sin(heading(s+.5));pz-=cos(heading(s+.5))
 }
+}
+let repeatOffset
+function setLoop(value){
+ if(looping===value)return
+ looping=value;rebuild()
 }
 function visibleRoad(anchor,menu){
  const far=[510,760,1100][quality]
  for(const chunk of ground.children){
-  const delta=chunk.userData.end-anchor
+  let delta=chunk.userData.end-anchor
+  if(looping){
+   const shift=delta<-END/2?1:delta>END/2?-1:0
+   delta+=shift*END
+   chunk.position.copy(repeatOffset).multiplyScalar(shift)
+  }
   chunk.visible=delta>-(menu?far:130)&&delta<far+205
  }
 }
@@ -97,13 +107,13 @@ function gantry(s,finish){
 }
 function rebuild(){
  while(ground.children.length){const obj=ground.children[ground.children.length-1];ground.remove(obj);obj.geometry.dispose();obj.material.dispose()}
- seed=81;path()
+ seed=81;path();repeatOffset=at(END).sub(at(0))
  const r=route(),u=sky.material.uniforms
  u.haze.value.setHex(r.haze);u.zenith.value.setHex(r.sky);u.night.value=Number(course===1||course===5)
  scene.fog.color.setHex(r.haze);scene.fog.density=r.fog
  sun.color.setHex(r.sun);sun.intensity=course===1?.52:.86;ambient.intensity=course===1?.74:.96
  lake.material.color.setHex(r.water)
- for(let s=-100;s<END+300;s+=4){
+ for(let s=looping?0:-100;s<(looping?END:END+300);s+=4){
  const e=s+4,inside=tunnel(s),span=bridge(s)
  strip(s,e,-7,7,0,0,inside?0x242d40:r.road)
  for(let side of [-1,1]){
@@ -161,9 +171,9 @@ function rebuild(){
   cone(p,r,h,8,course===0?0xb67565:0x526681);if(course===2)cone(p.clone().add(new V(0,.71*h,0)),r*.30,h*.30,8,0xfff4ea)
  }
  if(s===0||s===END||s===1600||s===3200)gantry(s,s===END)
- if(s%200===0)flush(s+4)
+ if((s+(looping?4:0))%200===0)flush(s+4)
 }
-flush(END+300)
+if(verts.length)flush(END+300)
 }
 const lake=new T.Mesh(new T.PlaneGeometry(9000,9000),new T.MeshBasicMaterial({color:0x3298ae}));lake.rotation.x=-PI/2;lake.position.set(0,-18,-2200);scene.add(lake)
 

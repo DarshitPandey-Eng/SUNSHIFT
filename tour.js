@@ -1,7 +1,7 @@
 function starsUI(n){return '<span class="stars">'+'★'.repeat(n)+'<i>'+'★'.repeat(3-n)+'</i></span>'}
 function setEvent(i){
  if(i>cleared()||i>=events.length)return
- rushMode=false;current=i
+ endless=trafficMode=rushMode=false;current=i
  if(i>=0){solo=events[i][2]!=='rank';chooseRoute(events[i][1])}
  garage()
 }

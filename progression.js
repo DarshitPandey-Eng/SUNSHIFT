@@ -17,6 +17,7 @@ const saveKey='sunshift4.driver'
 const profile={xp:0,races:0,wins:0,drift:0,peak:0,clean:0,improved:0,stars:Array(9).fill(0),cars:{},used:[],daily:'',choice:0}
 let durable=true
 try{Object.assign(profile,JSON.parse(localStorage.getItem(saveKey))||{})}catch{durable=false}
+profile.version=5
 while(profile.stars.length<events.length)profile.stars.push(0)
 const totalStars=()=>profile.stars.reduce((a,b)=>a+b,0)
 const cleared=()=>profile.stars.filter(Boolean).length

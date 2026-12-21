@@ -113,3 +113,34 @@ article{margin-top:2.5vh}
  #selection .actions button{min-height:39px}
  .low button{min-height:29px}
 }
+#hud.traffic #rank{color:#ff6479;letter-spacing:3px;font-style:normal;font-size:clamp(19px,3vw,30px);text-shadow:0 2px 5px #250811}
+#modes{gap:4px}
+#modes button{min-width:0;white-space:nowrap;font-size:clamp(11px,1.5vw,13px)}
+#traffic:not(.selected){color:#ff91a1}
+@media(max-height:480px){#hud.traffic #map{display:block;width:74px;bottom:24%}}
+@media(max-width:480px){#hud.traffic #rank{font-size:16px;letter-spacing:1px}#hud.traffic #tools button{min-width:26px;padding:0 4px}}
+#modes button{font-size:clamp(10px,1.18vw,13px);padding:0 1px}
+#modes #endless{flex:1.24}
+#endless:not(.selected){color:#6cebe6}
+#combo,#diag{position:absolute;left:50%;transform:translateX(-50%);font:bold 12px monospace;letter-spacing:1px;background:#071322df;border-radius:7px;white-space:nowrap;text-align:center}
+#combo{top:5%;padding:10px 18px;color:#85f8ff;overflow:hidden}
+#combo i{position:absolute;left:0;bottom:0;transform-origin:left;width:100%;height:3px;background:#85f8ff}
+#diag{bottom:2%;padding:5px 10px;font-size:10px;color:#e9f7ff}
+#cam #readout{display:block;background:#132138;color:#e1f5ff;font:600 11px monospace;letter-spacing:0;padding:4px 0}
+#readout:empty{display:none!important}
+@media(max-width:760px){#combo{top:32%;padding:6px 12px;font-size:10px}#diag{bottom:21%;font-size:9px}#cam #readout{font-size:9px}}
+#review{margin:12px 0;text-align:left}
+#review summary{cursor:pointer;color:var(--lime);font-weight:bold}
+#review canvas{position:static;display:block;width:100%;height:auto;margin:10px 0;border-radius:12px}
+#review input{width:calc(100% - 102px);accent-color:var(--lime);vertical-align:middle}
+#review button{width:80px;min-height:32px;margin-right:12px}
+#brakeBar{background:#ff765c}
+#brakeLabel{font-size:10px;color:#ffb19b}
+#warning{position:absolute;top:15%;left:50%;transform:translateX(-50%);padding:6px 12px;background:#9a291fee;color:#fff;border:1px solid #ff9d75;font:900 12px monospace;border-radius:6px}
+#learnWheel{display:block;margin:6px auto;min-height:30px;color:#b5f4ff;font-size:13px}
+.adjust{border-top:1px solid #ffffff29;text-align:left}
+.adjust summary{cursor:pointer;font-weight:bold;color:var(--lime);padding:10px 0}
+#schemeHint{color:#b3deed;font-size:13px}
+#copy .adjust input[type=range]{max-width:37%}
+#veil[data-state=settings] section{max-height:94vh;overflow:auto}
+#veil[data-state=settings] .pair{position:static;padding:6px 0}

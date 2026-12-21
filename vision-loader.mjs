@@ -31,7 +31,7 @@ export async function loadTracker(report,signal){
  try{
   return await HandLandmarker.createFromOptions({...files,wasmBinaryPath:blob},{
    baseOptions:{modelAssetBuffer},runningMode:'VIDEO',numHands:2,
-   minHandDetectionConfidence:.55,minTrackingConfidence:.55
+   minHandDetectionConfidence:.46,minHandPresenceConfidence:.46,minTrackingConfidence:.48
   })
  }finally{URL.revokeObjectURL(blob)}
 }

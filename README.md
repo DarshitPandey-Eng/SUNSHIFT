@@ -1,4 +1,4 @@
-# Sunshift Racing 4.6 · Gate Rush
+# Sunshift Racing 5.1 · AI Wheel Pro
 
 **Turn your hands into a steering wheel.**
 
@@ -6,14 +6,27 @@ Sunshift is a 3D arcade racer that runs in your browser. Hold your hands up to a
 
 ## Your first race
 
-Pick the **Ion RS** and **Pacific Coast** for a forgiving first drive. Choose **Drive now** for keyboard or touch, or **AI wheel** for webcam controls. Manual acceleration is the default. Hold W, ↑, the touch GAS button or closed fists. Release to coast. Click Throttle in the garage to switch to automatic. For the first few turns, try short steering inputs and save your boost for the straights.
+For a first drive, choose the Apex GT and Pacific Coast. Select **AI wheel** for camera driving, **Try gestures** for practice or **Drive now** for keyboard or touch. Open Settings to select the AI Wheel preset. The garage throttle switch controls keyboard and touch input.
 
 | Mode | Goal |
 | --- | --- |
+| Endless | Three lives and continuous traffic on a looping road. Survive as far as possible. |
+| Traffic | Dodge moving cars for 4.8 km with three lives. |
 | World Tour | Clear 12 events, earn up to 36 stars and unlock three more cars. |
 | Gate Rush | Choose a path through 24 gates and chase a personal score on each course. |
 | Rival Sprint | Start sixth and overtake five computer-controlled drivers. |
 | Time Attack | Set a time, then race a ghost of your best run through three sectors. |
+
+## Endless and Traffic
+
+Endless is selected by default. Every 4.8 km the road loops seamlessly and the traffic pattern keeps changing. Amber turn signals warn of lane changes. Keep your three hearts through as many stretches as you can. For a fixed finish line, use Traffic.
+
+In either mode, pass within 2.85 m centre to centre without contact to start a combo. Another close pass within five seconds increases the bonus multiplier up to 5×. A hit breaks the combo. Open the review on the results screen to play back the last 12 seconds from above or scrub through them. Only positions, time, speed and lives are kept in memory.
+
+
+Select Traffic in the garage and choose Light, Busy or Dense. Each new collision with a vehicle or barrier takes one heart. A sustained scrape counts once. The third hit ends the run. The radar straightens out the next 130 m of road. Your car is green and traffic is orange. Red warns of a vehicle in your path.
+
+Earn a point per metre, 50 for a clean pass and an extra 100–500 points plus 10 boost for a close pass. Each remaining life adds 500 points at the finish. V5 scores are separate by mode, car, route and density. Older Traffic scores stay in their original save slot.
 
 ## Gate Rush
 
@@ -25,15 +38,19 @@ Bronze requires 4,000 points, silver 8,500 and gold 13,800. Take the same route 
 
 Use the Rivals button for Club, Pro (default) or Expert. Opponents plan passes and can spend boost on clear straights in Pro and Expert. Their pace accounts for car class and track conditions. Following a rival 6–22 m behind on the same line charges boost. The first clean pass on each rival awards 12 boost. In Time Attack the live ghost delta shows how far ahead or behind you are in seconds.
 
+## Handling and settings
+
+AWD cars launch faster, FWD cars turn more gently at speed and RWD cars rotate more in a drift. Braking pressure builds progressively. Steering assist offsets part of the pull on bends and helps recover from slides. Turn on Performance display for FPS, render scale and AI inference time.
+
 ## Driving controls
 
 | Action | Keyboard | Default webcam controls |
 | --- | --- | --- |
-| Accelerate | W or up | Close both fists, or one fist in single-hand mode |
-| Steer | A / D or left / right | Lower the hand on the side you want to turn toward |
-| Brake | S or down | Open both palms |
-| Drift | Hold Space while turning above 72 km/h | Tilt sharply above 72 km/h |
-| Boost | Hold B | Pinch each thumb to its index finger |
+| Accelerate | W or up | Automatic in Assisted |
+| Steer | A / D or left / right | Tilt the wheel, keeping its centre steady |
+| Brake | S or down | Open either palm |
+| Drift | Hold Space while turning above 72 km/h | Optional sustained hard turn above 72 km/h |
+| Boost | Hold B | Extend one thumb from a fist |
 | Switch view | C | CAM button |
 | Pause | Esc | Pause button |
 | Restart | R | R |
@@ -42,7 +59,20 @@ On a touchscreen, use the on-screen buttons. Landscape orientation gives you mor
 
 ### Camera setup
 
-In even lighting, hold two loose fists level and shoulder-width apart for 1.5 seconds. Settings lets you adjust sensitivity, change the dead zone, swap gestures or choose one-handed steering. In one-handed mode, move your fist sideways from its starting position.
+The first AI Wheel race offers a guided setup. Centre the wheel, steer left, steer right, open the palms and extend one thumb from a loose fist. Hold each pose until the next prompt. Return to centre to drive. The sequence is skippable. Open **Try gestures → Personalise wheel** to repeat it. Gesture thresholds and steering preferences are saved in this browser. No photos are stored.
+
+| Preset | Steering | Throttle | Brake | Boost |
+| --- | --- | --- | --- | --- |
+| Assisted | Tilt two hands | Automatic | Either palm | Thumb out |
+| Realistic | Tilt two hands | Move hands closer, pull back to coast | Either palm | Thumb out |
+| Classic | Tilt two hands | Grip | Both palms | Pinch |
+| One-handed | Move sideways | Grip | Open palm | Thumb out |
+
+Realistic estimates distance from the apparent size of your palms. Start with room to move forward and keep your wrists visible. This estimate can change as you rotate your palms. The thumb and pinch options override preset defaults. Open palm can be swapped with boost. Choose Keys or touch to control the pedals separately while steering with your hands.
+
+For quick changes of direction, keep the imaginary wheel shoulder-width apart. The filter responds faster to large movements and reversals. During a brief dropout the remaining hand can steer for up to 185 ms using the last known centre. A longer dropout brakes the car and triggers recalibration. Use Zero to recentre manually. L and R are mirrored grip readings. Stable indicates consistent detections. The practice preview reports steering percentage. During a run the speed display shows throttle and brake pressure.
+
+**Driver assists** lets you switch lane centring, collision warnings, emergency braking, corner speed control, slide recovery and camera auto drift independently. Automatic drift is off by default so quick evasive moves keep their grip. When enabled, hold a hard turn for 0.26 seconds above 72 km/h. Realistic also requires braking. Emergency braking responds to slower cars directly ahead and releases when steering away. These assists are game mechanics and may miss collisions.
 
 If tracking drops, the car brakes and then pauses for recalibration. Return to the garage to release the camera. Camera frames are processed locally using MediaPipe. The game does not record or upload video.
 
@@ -60,7 +90,7 @@ Each course is 4.8 km long. Earn one star to advance to the next World Tour roun
 
 Open **LV** to see your daily course, personal stats and 12 achievements. Progress, preferences and best runs are stored in the current browser and are specific to the site address. Clearing site data removes them.
 
-## Camera troubleshooting in 4.6
+## Camera troubleshooting in 5.1
 
 Open the game directly in a current Chrome or Edge tab on HTTPS or localhost. Select AI Wheel. Allow camera access. The preview should appear before local hand tracking finishes loading. Keep the tab visible while it loads. A progress label shows the compressed model download. Compatibility mode runs detection on the main thread at a lower rate if the worker fails.
 
@@ -83,7 +113,7 @@ Open [the local game](http://127.0.0.1:8792/). On systems where the Python comma
 
 ## Deploy on Vercel
 
-Import this repository as a static project. Extract this web ZIP. Place all files side by side in the repository root with index.html and vercel.json, including the camera .bin files. There is no separate vision folder in this build. Choose the Other framework preset and leave the build command empty. No environment variables or database are needed for V4.6. Deploy to the same production domain and use the same browser to keep your V4 profile. A different address or port has separate local storage. After deployment, test both Drive now and AI wheel on the production address.
+Import this repository as a static project. Extract this web ZIP. Place all files side by side in the repository root with index.html and vercel.json, including the camera .bin files. There is no separate vision folder in this build. Choose the Other framework preset and leave the build command empty. No environment variables or database are needed for V5.1. Deploy to the same production domain and use the same browser to keep your existing profile. A different address or port has separate local storage. After deployment, test both Drive now and AI wheel on the production address.
 
 ## Technology and credits
 

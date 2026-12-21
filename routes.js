@@ -8,7 +8,16 @@ const routes=[
 ]
 let course=0,quality=1
 const route=()=>routes[course]
-function heading(s){
+let looping=false
+// Ease into the start of the next stretch. Keep the altitude gain on climbs.
+function loopValue(s,raw,rise){
+ if(!looping)return raw(s)
+ const lap=Math.floor(s/4800),x=s-lap*4800,t=clamp((x-4160)/640,0,1)
+ return lap*rise+(t===0?raw(x):lerp(raw(x),raw(x-4800)+rise,t*t*(3-2*t)))
+}
+function heading(s){return loopValue(s,roadAngle,0)}
+function height(s){return loopValue(s,roadHeight,course===2?76.8:course===4?57.6:0)}
+function roadAngle(s){
  if(course===3)return .59*sin(s/210)+.24*sin(s/68)+.11*sin(s/33)
  if(course===4)return .61*sin(s/108)+.23*sin(s/49)+.12*sin(s/31)
  if(course===5)return .61*Math.tanh(1.5*sin(s/134))+.32*sin(s/60)
@@ -17,7 +26,7 @@ function heading(s){
  if(course===1)return .52*Math.tanh(2*sin(s/162))+.16*sin(s/61)
  return .55*sin(s/145)+.30*sin(s/79)+.19*sin(s/46)
 }
-function height(s){
+function roadHeight(s){
  if(course===3)return 9*sin(s/143)+3*sin(s/54)
  if(course===4)return 12*sin(s/147)+3*sin(s/89)+s*.012
  if(course===5)return 8*sin(s/110)+4*sin(s/72)

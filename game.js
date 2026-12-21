@@ -7,7 +7,7 @@ function format(t){
  const cs=Math.round(100*t)
  return Math.floor(cs/6000)+':'+(cs%6000/100).toFixed(2).padStart(5,'0')
 }
-const storageKey=()=>rushMode?'sunshift45.rush.'+course+'.'+choice:'sunshift4.'+(current<0?'free':current)+'.'+course+'.'+choice+'.'+Number(solo)
+const storageKey=()=>trafficMode?(endless?'sunshift5.endless.':'sunshift5.traffic.')+course+'.'+choice+'.'+options.skill:rushMode?'sunshift45.rush.'+course+'.'+choice:'sunshift4.'+(current<0?'free':current)+'.'+course+'.'+choice+'.'+Number(solo)
 function record(){
  try{return JSON.parse(localStorage.getItem(storageKey()))||{}}catch{return {}}
 }
@@ -16,8 +16,9 @@ function modal(state,tag,title,copy,button,action,other,callback){
  $('heading').textContent=title;$('eyebrow').textContent=tag;$('copy').innerHTML=copy
  $('primary').textContent=button;$('primary').onclick=action;$('secondary').textContent=other;$('secondary').onclick=callback
 }
-function hideCars(){for(let c of [...models,...rivals,ghostCar])c.group.visible=false}
+function hideCars(){for(const c of trafficModels)c.used=c.group.visible=false;for(let c of [...models,...rivals,ghostCar])c.group.visible=false}
 function garage(){
+ setLoop(false)
  $('work').hidden=true;$('selection').hidden=false;stopWheel();hideCars();trackMarks.count=0;mode='menu';orbit=0;drag=null;$('garage').hidden=false;$('hud').hidden=$('veil').hidden=true
  select(0)
 }
@@ -28,15 +29,22 @@ function select(change){
  tune(choice)
  profile.choice=choice;saveDriver()
  const f=fleet[choice]
- $('name').textContent=f.name;$('model').textContent=f.type
+ $('name').textContent=f.name;$('model').textContent=f.type+'  ·  '+drives[choice]
  $('stats').innerHTML=[['TOP SPEED',Math.min(100,f.top/3)],['LAUNCH',f.acc*6.6],['GRIP',Math.min(f.grip*80,100)]].map(([n,v])=>'<div>'+n+'<span><i style="width:'+v+'%"></i></span></div>').join('')
- $('race').classList.toggle('selected',!solo);$('trial').classList.toggle('selected',solo&&!rushMode)
+ $('race').classList.toggle('selected',!solo);$('trial').classList.toggle('selected',solo&&!rushMode&&!trafficMode)
  $('detail').textContent=solo?'Race your best ghost through three timed sectors. Set a clean first run to create a ghost.':'Draft behind rivals to charge boost. Pass cleanly for another 12%.'
  $('record').textContent='BEST　'+format(record().time)
  $('rush').classList.toggle('selected',rushMode)
  if(rushMode){
   $('detail').textContent='Gold scores more. Cyan refills boost. Chain 24 gates for up to 3× points.'
   $('record').textContent='BEST　'+(record().points||0)+' PTS'
+ }
+ $('endless').classList.toggle('selected',endless)
+ $('traffic').classList.toggle('selected',trafficMode&&!endless)
+ $('conditions').textContent='0'+(course+1)+' / 06　 •　'+route().label+'　 •　'+(endless?'ENDLESS':'4.80 KM')
+ if(trafficMode){
+  $('detail').textContent=endless?'Three lives. Chain close passes within 5 seconds for up to 5× points.':'3 lives. Dodge traffic and barriers for 4.8 km. Close passes refill boost.'
+  $('record').textContent='BEST  '+(record().points||0)+' PTS'
  }
  if(typeof setupControls==='function')setupControls()
  
@@ -52,12 +60,14 @@ function select(change){
  place(models[choice],route().garage,0,0,0,0)
 }
 $('prev').onclick=()=>select(-1);$('next').onclick=()=>select(1)
-$('race').onclick=()=>{rushMode=solo=false;select(0)};$('trial').onclick=()=>{rushMode=false;solo=true;select(0)}
-$('rush').onclick=()=>{rushMode=solo=true;select(0)}
+$('endless').onclick=()=>{rushMode=false;endless=trafficMode=solo=true;select(0)}
+$('traffic').onclick=()=>{endless=false;rushMode=false;trafficMode=solo=true;select(0)}
+$('race').onclick=()=>{endless=trafficMode=false;rushMode=solo=false;select(0)};$('trial').onclick=()=>{endless=trafficMode=false;rushMode=false;solo=true;select(0)}
+$('rush').onclick=()=>{endless=trafficMode=false;rushMode=solo=true;select(0)}
 $('garage').onpointerdown=e=>{if(!e.target.closest('button,select,input')){drag=e.clientX;$('garage').setPointerCapture(e.pointerId)}}
 $('garage').onpointermove=e=>{if(drag!==null){orbit+=(e.clientX-drag)*.009;drag=e.clientX}}
 $('garage').onlostpointercapture=()=>drag=null
-$('help').onclick=()=>modal('help','QUICK GUIDE','Driving guide','<b>Hold W, ↑, GAS or closed fists to accelerate.</b> Release to coast. Select Auto in the garage for automatic throttle. Steer with A / D or arrows. Hold S or ↓ to brake. Use Space while turning to drift and B to boost. Follow a rival closely to charge boost. In Gate Rush, aim your car centre between the posts. Gold gives 350 points, cyan gives 150 and boost. Drift or boost through a gate for a bonus.<p>C switches view, Esc pauses, R restarts and M toggles sound. Touch buttons appear on mobile.</p><b>AI wheel</b> uses your camera locally. By default tilt both fists, open both palms to brake or pinch both thumb–index pairs to boost. Settings also supports one hand and reversed pedals. A hard turn starts a drift.','Got it',garage,'Drive now',()=>begin(false))
+$('help').onclick=()=>modal('help','QUICK GUIDE','Driving guide','<b>Hold W, ↑ or GAS to accelerate.</b> Release to coast. Select Auto in the garage for automatic throttle. Steer with A / D or arrows. Hold S or ↓ to brake. Use Space while turning to drift and B to boost. Follow a rival closely to charge boost. Endless repeats the course with changing traffic until your third hit. Chain close passes within five seconds for up to 5× bonus points. In Traffic, survive 4.8 km with three lives. Each new car or barrier hit costs a life. In Gate Rush, aim your car centre between the posts. Gold gives 350 points, cyan gives 150 and boost. Drift or boost through a gate for a bonus.<p>C switches view, Esc pauses, R restarts and M toggles sound. Touch buttons appear on mobile.</p><b>AI wheel</b> uses your camera locally. '+instructions()+' Select Try gestures for untimed practice. Camera auto drift is optional in Driver assists.','Got it',garage,'Drive now',()=>begin(false))
 let audio,master,motor,second,engine,wind,shift=0
 function soundInit(){
  if(audio){audio.resume();return}
@@ -92,31 +102,38 @@ function mix(){
  engine.gain.setTargetAtTime(live?(gear!==shift?.012:.046):0,time,.04)
  wind.gain.setTargetAtTime(live?drifting?.23:boosting?.175:speed*.0009+(course===1&&!tunnel(player.s)?.045:0):0,time,.045);shift=gear
 }
-function begin(cam){
+function begin(cam,test=false){
+ setLoop(endless)
+ $('combo').hidden=true
+ $('diag').hidden=!options.metrics
  throttle=0;peak=0;runSettled=false;soundInit();hideCars();stopWheel();trackMarks.count=0;lastSkid=null
- player={s:0,x:0,v:0,lateral:0,yaw:0};elapsed=damage=steering=driftMeters=penalty=0
+ player={id:0,pressure:0,s:0,x:0,v:0,lateral:0,yaw:0};elapsed=damage=steering=driftMeters=penalty=0
  boosting=braking=drifting=false;depleted=false;energy=65;gate=1;msg='';expiry=0
- pack=solo?[]:rivals.map((car,i)=>({car,s:9+i*8,x:i%2?2.35:-2.35,v:0,lane:i%2?2.35:-2.35,think:.17*i,driver:drivers[i],finished:false,charge:1,burst:0,passed:false}))
+ pack=solo?[]:rivals.map((car,i)=>({id:i+1,car,s:9+i*8,x:i%2?2.35:-2.35,v:0,lane:i%2?2.35:-2.35,think:.17*i,driver:drivers[i],finished:false,charge:1,burst:0,passed:false}))
  rank=1+pack.length;const saved=record();oldBest=saved.time||Infinity;ghost=solo?saved.samples||[]:[];replay=[]
  startSkills(saved)
- $('rankLabel').textContent=rushMode?'POINTS':solo?'SECTOR':'POSITION'
- $('touch').hidden=cam||(!matchMedia('(pointer:coarse)').matches&&innerWidth>700)
- if(cam)calibrationStart();else resume()
+ lastMap=-1;if(trafficMode)startTraffic()
+ $('hud').classList.toggle('traffic',trafficMode)
+ $('rank').removeAttribute('aria-label')
+ $('rankLabel').textContent=trafficMode?'LIVES':rushMode?'POINTS':solo?'SECTOR':'POSITION'
+ $('touch').hidden=cam&&!options.hybrid||(!matchMedia('(pointer:coarse)').matches&&innerWidth>700)
+ if(cam)calibrationStart(test);else resume()
 }
-function calibrationStart(){$('garage').hidden=true;enableWheel()}
+function calibrationStart(test){$('garage').hidden=true;enableWheel(test)}
 function resume(){
- mode='run';count=elapsed===0?3:2;$('garage').hidden=$('veil').hidden=true;$('hud').hidden=false;camBox.hidden=!hand.active
- $('touch').hidden=hand.active||(!matchMedia('(pointer:coarse)').matches&&innerWidth>700)
+ $('centre').hidden=!hand.active;mode='run';count=elapsed===0?3:2;$('garage').hidden=$('veil').hidden=true;$('hud').hidden=false;camBox.hidden=!hand.active
+ $('touch').hidden=hand.active&&!options.hybrid||(!matchMedia('(pointer:coarse)').matches&&innerWidth>700)
  for(let k in keys)keys[k]=false
 }
 function pause(){
  if(mode!=='run')return
  camBox.hidden=true
- modal('paused',route().name.toUpperCase()+'　 /　 '+format(elapsed),'Paused','Press R to restart or C to change the camera.','Resume',()=>hand.active?calibration():resume,'Garage',garage)
+ modal('paused',route().name.toUpperCase()+'　 /　 '+format(elapsed),'Paused','Press R to restart or C to change the camera.','Resume',()=>hand.active?calibration():resume(),'Garage',garage)
 }
 function notify(str,duration=1.25){msg=str;expiry=elapsed+duration}
 function finish(){
  if(runSettled)return
+ if(trafficMode){finishTraffic();return}
  if(rushMode){finishRush();return}
  const pb=elapsed<oldBest
  let saved=true
@@ -134,36 +151,19 @@ function step(dt){
   return
  }
  elapsed+=dt;damage=Math.max(0,damage-dt)
- const p=player,f=fleet[choice],axis=Number(!!(keys.KeyD||keys.ArrowRight))-Number(!!(keys.KeyA||keys.ArrowLeft))
- steering=lerp(steering,axis||hand.axis,1-Math.exp(-dt*(hand.active?17:8)))
- braking=!!(keys.KeyS||keys.ArrowDown||hand.brake)
- drifting=!!((keys.Space||hand.active&&abs(steering)>.74)&&abs(steering)>.19&&p.v>20&&!braking)
- if(energy<.3)depleted=true
- if(energy>=12)depleted=false
- boosting=!depleted&&!!((keys.KeyB||hand.boost)&&energy>.1&&!braking&&!drifting)
- if(drifting)driftMeters+=p.v*dt
- energy=clamp(energy+dt*(boosting?-29:drifting?25:3.2),0,100)
- const top=f.top/3.6,grade=height(p.s+.5)-height(p.s-.5)
- const gas=!options.manual||keys.KeyW||keys.ArrowUp||hand.gas||boosting
- throttle=braking?0:lerp(throttle,gas?1:0,1-Math.exp(-dt*(gas?12:24)))
- const drive=throttle*f.acc*(1-(p.v/top)**2)-(1-throttle)*(3+p.v*.075)-grade*9.8
- p.v=clamp(p.v+dt*(braking?-f.braking*route().grip:drive+(boosting?20:0)-(drifting?4:0)-(abs(p.x)>5.3?Math.min(15,p.v*.38):0)),0,top+18)
- const k=bend(p.s),grip=f.grip*route().grip*(drifting?.64:braking?.85:1),slip=clamp(p.v*p.v*k,-50,50)
- // Lateral velocity relative to the road. Grip limits how fast it can change.
- const aim=steering*Math.min(13,p.v*.65)*(1.18-.0038*p.v)*(drifting?1.2:1)
- const limit=47*grip
- const demand=(aim-p.lateral)*5.4*grip
- const force=limit*Math.tanh(demand/limit)
- p.lateral+=(force-slip*(drifting?.65:.45))*dt
- p.lateral=clamp(p.lateral,-16,16)
- p.x+=p.lateral*dt
- p.yaw=lerp(p.yaw,clamp(p.lateral/(14+p.v),-.22,.22)+steering*(drifting?.32:.058),dt*9)
+ const p=player
+ driveTick(p,fleet[choice],controlsForTick(),dt)
  if(abs(p.x)>5.83){
   p.x=Math.sign(p.x)*5.69;p.lateral=-Math.sign(p.x)*Math.max(2,abs(p.lateral)*.45)
-  if(!damage){p.v*=.74;hit()}
+  if(trafficMode){
+   if(flow.wall!==Math.sign(p.x)){
+    flow.wall=Math.sign(p.x);p.v*=.74;loseLife('BARRIER')
+    if(!flow.lives)return
+   }
+  }else if(!damage){p.v*=.74;hit()}
  }
  p.s+=p.v*dt*Math.max(.88,cos(p.yaw))
- peak=Math.max(peak,Math.floor(p.v*3.6));rivalsStep(dt);skillStep(dt)
+ peak=Math.max(peak,Math.floor(p.v*3.6));if(trafficMode){trafficStep(dt);return}rivalsStep(dt);skillStep(dt)
  if(solo&&!rushMode&&elapsed<900&&replay.length<=elapsed*12)replay.push([+p.s.toFixed(2),+p.x.toFixed(2),+p.yaw.toFixed(3)])
  if(gate<3&&p.s>=gate*1600){
   const ref=ghost.findIndex(x=>x[0]>=gate*1600),delta=elapsed-ref/12
@@ -178,6 +178,7 @@ function drawMap(){
  if(elapsed>=lastMap&&elapsed-lastMap<.066)return
  lastMap=elapsed
  map.clearRect(0,0,220,300)
+ if(trafficMode){laneRadar();return}
  const p=player,dir=heading(p.s),anchor=at(p.s)
  function xy(s,x){
   const pt=at(s,x).sub(anchor)
@@ -210,7 +211,7 @@ function hud(){
  $('charge').style.width=energy+'%';$('nitro').textContent=(boosting?'BOOSTING':drifting?'DRIFT +':'BOOST')+'　'+Math.floor(energy)+'%'
  $('progress').firstElementChild.style.width=player.s/END*100+'%'
  $('notice').textContent=count>0?Math.ceil(count):elapsed<.75?'GO!':expiry>elapsed?msg:drifting?'DRIFT':boosting?'BOOST':''
- skillsHud();drawMap()
+ skillsHud();if(trafficMode)trafficHud();drawMap();diagnostics()
 }
 function render(dt,now){
  const menuView=['menu','help','settings','tour','driver'].includes(mode)
@@ -231,6 +232,7 @@ function render(dt,now){
   for(let r of pack){
    if(r.finished||r.s<p.s-10||r.s>p.s+450){r.car.group.visible=false;continue}
    place(r.car,r.s,r.x,r.yaw,r.v,dt,0,r.boost)
+   if(trafficMode)turnSignals(r)
   }
   ghostCar.group.visible=false
   let f=elapsed*12,i=Math.floor(f)
@@ -276,7 +278,7 @@ for(let b of document.querySelectorAll('[data-key]')){
 onblur=pause;document.onvisibilitychange=()=>{if(document.hidden)pause()}
 let prev=performance.now(),acc=0,renderedAt=-1000,renderedMode,skippedDt=0
 function frame(now){
- const dt=clamp((now-prev)/1000,0,.15);prev=now
+ const dt=clamp((now-prev)/1000,0,.15);prev=now;measureFrame(dt)
  track(now)
  if(mode==='run'){
   adapt(dt)
