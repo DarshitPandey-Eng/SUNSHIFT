@@ -57,7 +57,7 @@ $('rush').onclick=()=>{rushMode=solo=true;select(0)}
 $('garage').onpointerdown=e=>{if(!e.target.closest('button,select,input')){drag=e.clientX;$('garage').setPointerCapture(e.pointerId)}}
 $('garage').onpointermove=e=>{if(drag!==null){orbit+=(e.clientX-drag)*.009;drag=e.clientX}}
 $('garage').onlostpointercapture=()=>drag=null
-$('help').onclick=()=>modal('help','QUICK GUIDE','Driving guide','<b>Hold W, ↑, GAS or grip your hands to accelerate.</b> Release to coast. Select Auto in the garage for automatic throttle. Steer with A / D or arrows. Hold S or ↓ to brake. Use Space while turning to drift and B to boost. Follow a rival closely to charge boost. In Gate Rush, aim your car centre between the posts. Gold gives 350 points, cyan gives 150 and boost. Drift or boost through a gate for a bonus.<p>C switches view, Esc pauses, R restarts and M toggles sound. Touch buttons appear on mobile.</p><b>AI wheel</b> uses your camera locally. Tilt two gripped hands like a wheel. A loose fist is enough for gas. Give a thumbs-up from your fist to boost, using either hand. Open your palms to brake. Settings also supports pinch boost, one hand and reversed pedals. A hard turn starts a drift.','Got it',garage,'Drive now',()=>begin(false))
+$('help').onclick=()=>modal('help','QUICK GUIDE','Driving guide','<b>Hold W, ↑, GAS or closed fists to accelerate.</b> Release to coast. Select Auto in the garage for automatic throttle. Steer with A / D or arrows. Hold S or ↓ to brake. Use Space while turning to drift and B to boost. Follow a rival closely to charge boost. In Gate Rush, aim your car centre between the posts. Gold gives 350 points, cyan gives 150 and boost. Drift or boost through a gate for a bonus.<p>C switches view, Esc pauses, R restarts and M toggles sound. Touch buttons appear on mobile.</p><b>AI wheel</b> uses your camera locally. By default tilt both fists, open both palms to brake or pinch both thumb–index pairs to boost. Settings also supports one hand and reversed pedals. A hard turn starts a drift.','Got it',garage,'Drive now',()=>begin(false))
 let audio,master,motor,second,engine,wind,shift=0
 function soundInit(){
  if(audio){audio.resume();return}
@@ -137,11 +137,9 @@ function step(dt){
  const p=player,f=fleet[choice],axis=Number(!!(keys.KeyD||keys.ArrowRight))-Number(!!(keys.KeyA||keys.ArrowLeft))
  steering=lerp(steering,axis||hand.axis,1-Math.exp(-dt*(hand.active?17:8)))
  braking=!!(keys.KeyS||keys.ArrowDown||hand.brake)
+ drifting=!!((keys.Space||hand.active&&abs(steering)>.74)&&abs(steering)>.19&&p.v>20&&!braking)
  if(energy<.3)depleted=true
  if(energy>=12)depleted=false
- // Hard hand steering starts a drift on its own, unless the driver is asking for boost.
- const wantsBoost=hand.boost&&!depleted&&energy>.1
- drifting=!!((keys.Space||hand.active&&abs(steering)>.74&&!wantsBoost)&&abs(steering)>.19&&p.v>20&&!braking)
  boosting=!depleted&&!!((keys.KeyB||hand.boost)&&energy>.1&&!braking&&!drifting)
  if(drifting)driftMeters+=p.v*dt
  energy=clamp(energy+dt*(boosting?-29:drifting?25:3.2),0,100)
@@ -211,7 +209,7 @@ function hud(){
  $('gear').textContent='G'+gear;$('rpm').style.width=Math.min(100,20+(v-12*(gear-1))*6.6)+'%'
  $('charge').style.width=energy+'%';$('nitro').textContent=(boosting?'BOOSTING':drifting?'DRIFT +':'BOOST')+'　'+Math.floor(energy)+'%'
  $('progress').firstElementChild.style.width=player.s/END*100+'%'
- $('notice').textContent=count>0?Math.ceil(count):elapsed<.75?'GO!':expiry>elapsed?msg:drifting?'DRIFT':boosting?'BOOST':hand.active&&hand.boost&&depleted&&!braking?'BOOST EMPTY':''
+ $('notice').textContent=count>0?Math.ceil(count):elapsed<.75?'GO!':expiry>elapsed?msg:drifting?'DRIFT':boosting?'BOOST':''
  skillsHud();drawMap()
 }
 function render(dt,now){

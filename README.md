@@ -6,7 +6,7 @@ Sunshift is a 3D arcade racer that runs in your browser. Hold your hands up to a
 
 ## Your first race
 
-Pick the **Ion RS** and **Pacific Coast** for a forgiving first drive. Choose **Drive now** for keyboard or touch, or **AI wheel** for webcam controls. Manual acceleration is the default. Hold W, ↑, the touch GAS button or grip your hands. Release to coast. Click Throttle in the garage to switch to automatic. For the first few turns, try short steering inputs and save your boost for the straights.
+Pick the **Ion RS** and **Pacific Coast** for a forgiving first drive. Choose **Drive now** for keyboard or touch, or **AI wheel** for webcam controls. Manual acceleration is the default. Hold W, ↑, the touch GAS button or closed fists. Release to coast. Click Throttle in the garage to switch to automatic. For the first few turns, try short steering inputs and save your boost for the straights.
 
 | Mode | Goal |
 | --- | --- |
@@ -29,11 +29,11 @@ Use the Rivals button for Club, Pro (default) or Expert. Opponents plan passes a
 
 | Action | Keyboard | Default webcam controls |
 | --- | --- | --- |
-| Accelerate | W or up | Grip with either hand. A loose fist is enough |
+| Accelerate | W or up | Close both fists, or one fist in single-hand mode |
 | Steer | A / D or left / right | Lower the hand on the side you want to turn toward |
-| Brake | S or down | Open your palms and straighten your fingers |
+| Brake | S or down | Open both palms |
 | Drift | Hold Space while turning above 72 km/h | Tilt sharply above 72 km/h |
-| Boost | Hold B | Give a thumbs-up from your fist with either hand. Pinching also works |
+| Boost | Hold B | Pinch each thumb to its index finger |
 | Switch view | C | CAM button |
 | Pause | Esc | Pause button |
 | Restart | R | R |
@@ -42,15 +42,9 @@ On a touchscreen, use the on-screen buttons. Landscape orientation gives you mor
 
 ### Camera setup
 
-In even lighting, hold two loose fists level and shoulder-width apart for 1.5 seconds. Your relaxed grip sets where gas starts, so you can steer in the pose that feels natural. Settings lets you adjust sensitivity, change the dead zone, swap gestures, pick the boost gesture, change how strict detection is or choose one-handed steering. In one-handed mode, move your fist sideways from its starting position.
+In even lighting, hold two loose fists level and shoulder-width apart for 1.5 seconds. Settings lets you adjust sensitivity, change the dead zone, swap gestures or choose one-handed steering. In one-handed mode, move your fist sideways from its starting position.
 
-### Gesture tips
-
-The camera preview shows what the game sees. The hand outline turns green for gas, yellow for boost and red for brake. The bar on the left shows your grip, with a green tick where gas starts and a red tick where brake starts. Keep your grip between the ticks to coast.
-
-Gestures are read from the 3D shape of each hand, so they work at an angle. Gas and boost react to either hand, and a short loss of tracking is ignored. Hold a thumbs-up for a moment to boost, like a button press. A quick tap still gives a short burst. A deliberate boost wins over the automatic drift that hard steering starts. Use Settings, Gesture detection to choose Forgiving if gestures are missed or Precise if they trigger by accident.
-
-If tracking drops for more than a moment, the car brakes and then pauses for recalibration. Return to the garage to release the camera. Camera frames are processed locally using MediaPipe. The game does not record or upload video.
+If tracking drops, the car brakes and then pauses for recalibration. Return to the garage to release the camera. Camera frames are processed locally using MediaPipe. The game does not record or upload video.
 
 ## Courses and progression
 

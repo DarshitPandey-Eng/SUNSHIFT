@@ -65,7 +65,7 @@ function skillsHud(){
   const split=elapsed-h.ghostIndex/12
   $('gap').textContent='GHOST '+(split>0?'+':'')+split.toFixed(1)+' s'
  }
- if(count<=0&&player.v<.7&&options.manual&&throttle<.1)$('notice').textContent=hand.active?'GRIP YOUR HANDS FOR GAS':$('touch').hidden?'HOLD W OR ↑':'HOLD GAS'
+ if(count<=0&&player.v<.7&&options.manual&&throttle<.1)$('notice').textContent=hand.active?'CLOSE FISTS FOR GAS':$('touch').hidden?'HOLD W OR ↑':'HOLD GAS'
 }
 function finishRush(){
  const h=skills,pb=h.points>h.prev
