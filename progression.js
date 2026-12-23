@@ -23,7 +23,7 @@ const totalStars=()=>profile.stars.reduce((a,b)=>a+b,0)
 const cleared=()=>profile.stars.filter(Boolean).length
 const level=()=>1+Math.floor(profile.xp/300)
 const budget=()=>Math.min(6,level()-1)
-const available=i=>i<3||cleared()>=(i-2)*3
+const available=i=>i<3||i>=6||cleared()>=(i-2)*3
 function saveDriver(){
  try{localStorage.setItem(saveKey,JSON.stringify(profile));durable=true}catch{durable=false}
  $('saveWarning').hidden=durable
@@ -53,7 +53,7 @@ const badges=[
  ['Rising star','Earn nine career stars',()=>totalStars()>=9],
  ['Veteran','Reach driver level 5',()=>level()>=5],
  ['World champion','Win Crown Run',()=>profile.stars[8]>0],
- ['Full house','Race all six cars',()=>profile.used.length===6],
+ ['Full house','Race six different cars',()=>profile.used.length>=6],
  ['Golden season','Earn 27 stars',()=>totalStars()>=27]
 ]
 const dailyGoal=()=>Math.floor(Date.now()/86400000)%6

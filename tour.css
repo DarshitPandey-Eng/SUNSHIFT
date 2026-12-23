@@ -144,3 +144,41 @@ article{margin-top:2.5vh}
 #copy .adjust input[type=range]{max-width:37%}
 #veil[data-state=settings] section{max-height:94vh;overflow:auto}
 #veil[data-state=settings] .pair{position:static;padding:6px 0}
+#rushFX{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.row #picker{display:flex;gap:9px;align-items:center;min-height:31px;padding:0;border:0;background:none;color:var(--lime);font-size:15px}
+#picker strong{color:white;font-size:clamp(20px,2.25vw,29px);white-space:nowrap}
+.lineup{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.lineup button{display:grid;grid-template-columns:6px 1fr;text-align:left;padding:8px;gap:2px 9px}
+.lineup button i{grid-row:span 2;border-radius:4px}
+.lineup b{color:white;font-size:15px}
+.lineup button small{font-size:10px;letter-spacing:.4px}
+.lineup button:disabled{opacity:.46}
+#touch button.held{background:var(--lime);color:#081323;transform:translateY(2px);box-shadow:0 0 18px #fff3}
+#touch button[data-key=KeyS].held{background:#ff8666}
+#touch button[data-key=KeyB].held{background:#69efff}
+#touch button{font-weight:900;border:1px solid #ffffff52;border-radius:14px;backdrop-filter:blur(5px)}
+#touch #gasKey{border-color:var(--lime);color:#081323}
+#touch #gasKey.held{color:#101725}
+#touch button:nth-child(3){border-color:#61e5ff}
+#speed{background:linear-gradient(100deg,transparent,#050f23a8);padding:7px 12px;border-right:3px solid var(--lime);border-radius:5px}
+#km{font-variant-numeric:tabular-nums;letter-spacing:-.06em}
+#hud.boost #speed{border-color:#66eeff}
+#hud.boost #km{color:#bbfaff;text-shadow:0 0 17px #23cfff}
+@media(max-width:420px){.lineup b{font-size:13px}.lineup button{padding:5px}.lineup button small{font-size:9px}}
+.dir{display:inline-block;width:12px;height:12px;border:solid currentColor;border-width:0 3px 3px 0;transform:rotate(135deg);vertical-align:middle}
+[data-key=ArrowRight] .dir{transform:rotate(-45deg)}
+.pauseIcon{display:inline-block;width:10px;height:14px;border:solid currentColor;border-width:0 3px;vertical-align:middle}
+#touch button[data-key=KeyS]{border-color:#ff8d77}
+#touch #gasKey.held{background:#acff78}
+@media(max-width:700px){#touch button{padding-inline:4px;font-size:11px}#touch #gasKey{font-size:13px}}
+#lab{color:#88ffda}
+.low{flex-wrap:wrap;gap:5px}
+#labPanel{position:absolute;bottom:7%;left:3%;background:#071225df;border:1px solid #89ffdc55;border-left:3px solid #6dffca;padding:12px;border-radius:7px;text-align:left;font:700 13px monospace}
+#labPanel b{color:#85ffdb}
+#labPanel small{letter-spacing:.3px;margin-top:4px}
+.presets{display:grid;grid-template-columns:1fr 1fr 1fr;gap:5px}
+.presets button{padding:10px 2px;font-size:clamp(10px,3vw,13px)}
+.presets small{display:block;margin-top:4px;font-size:16px}
+#compare{width:100%}
+@media(max-width:700px),(pointer:coarse){#labPanel{bottom:78px;padding:6px;font-size:10px}#labPanel small{font-size:9px}}
+@media(max-width:440px){#labPanel{width:44%}}

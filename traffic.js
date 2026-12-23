@@ -121,6 +121,7 @@ function trafficStep(dt){
    if(!r.hit){
     f.passed++
     if(r.min<2.85){
+     kick=elapsed+.23
      f.close++;f.streak=Math.min(5,f.streak+1);f.best=Math.max(f.best,f.streak);f.until=elapsed+5
      f.bonus+=100*f.streak;energy=Math.min(100,energy+10)
      popup('CLOSE PASS  +'+100*f.streak+'  •  +10 BOOST','#75efff')

@@ -1,5 +1,9 @@
-const options={scheme:0,skipLearn:false,autoDrift:false,lanes:false,warnings:true,emergency:false,corner:true,recovery:true,gasHand:0,hybrid:false,metrics:false,assist:40,grip:1,trigger:0,manual:true,skill:1,quality:1,hands:2,sensitivity:100,deadzone:3,swap:false,predict:true,range:36}
+const options={precision:1,motion:matchMedia("(prefers-reduced-motion: reduce)").matches?0:2,response:1,scheme:0,skipLearn:false,autoDrift:false,lanes:false,warnings:true,emergency:false,corner:true,recovery:true,gasHand:0,hybrid:false,metrics:false,assist:40,grip:1,trigger:0,manual:true,skill:1,quality:1,hands:2,sensitivity:100,deadzone:2,swap:false,predict:true,range:28}
 try{const saved=JSON.parse(localStorage.getItem('sunshift4.prefs'))||{};for(const k of Object.keys(options))if(typeof saved[k]===typeof options[k])options[k]=saved[k]}catch{}
+try{
+ const old=JSON.parse(localStorage.getItem('sunshift4.prefs')||'{}')
+ if(old.precision===undefined&&old.range===36&&old.deadzone===3){options.range=28;options.deadzone=2}
+}catch{}
 options.hands=options.scheme===3?1:2
 function applySettings(){
  options.hands=options.scheme===3?1:2
@@ -14,19 +18,27 @@ function preferences(){
  const toggle=(key,label)=>field(key,label,[[true,'On'],[false,'Off']])
  const group=(title,body)=>'<details class="adjust"><summary>'+title+'</summary>'+body+'</details>'
  const form=field('scheme','AI Wheel',wheelNames.map((s,i)=>[i,s]))+'<p id="schemeHint"></p>'+
+ field('precision','Steering profile',profiles.map((p,i)=>[i,p.name+' · '+p.range+'°']))+
  field('hybrid','Camera pedals',[[false,'Use preset'],[true,'Keys or touch']])+
  field('manual','Keys / touch throttle',[[true,'Manual'],[false,'Automatic']])+
+ group('Driving and speed',field('response','Key response',[[0,'Smooth'],[1,'Balanced'],[2,'Quick']])+field('motion','Speed effects',[[0,'Off'],[1,'Subtle'],[2,'Full']]))+
  group('Steering and gestures',field('range','Full turn',null,20,55,'°')+field('sensitivity','Sensitivity',null,55,150,'%')+field('deadzone','Dead zone',null,0,10,'°')+toggle('predict','Motion prediction')+
  field('gasHand','Classic throttle hand',[[0,'Either'],[1,'Left'],[2,'Right']])+field('grip','Gesture detection',[[0,'Forgiving'],[1,'Normal'],[2,'Precise']])+field('trigger','Boost gesture',[[0,'Preset'],[1,'Thumb out'],[2,'Pinch'],[3,'Either']])+field('swap','Open palm',[[false,'Brake'],[true,'Boost']]))+
  group('Driver assists',field('assist','Bend assist',null,0,100,'%')+toggle('lanes','Lane centring')+toggle('warnings','Collision warnings')+toggle('emergency','Emergency braking')+toggle('corner','Corner speed')+toggle('recovery','Slide recovery')+toggle('autoDrift','Camera auto drift'))+
  group('Race and display',field('skill','Rivals',[[0,'Club'],[1,'Pro'],[2,'Expert']])+field('quality','Graphics',[[0,'Performance'],[1,'Balanced'],[2,'High']])+toggle('metrics','Performance display'))
- modal('settings','DRIVER SETUP','Settings',form+'<p>Choose Try gestures in the garage to practise or personalise steering.</p>','Save',()=>{
+ modal('settings','DRIVER SETUP','Settings',form+'<p>Changing profile resets full turn, dead zone and sensitivity. Fine-tune them under Steering and gestures.</p>','Save',()=>{
   for(const key of Object.keys(options)){
    if(!$('opt'+key))continue;const value=$('opt'+key).value
    options[key]=typeof options[key]==='boolean'?value==='true':Number(value)
   }
   applySettings();garage()
  },'Cancel',garage)
+ $('optprecision').onchange=()=>{
+  const p=profiles[+$('optprecision').value]
+  for(const [k,v] of Object.entries({range:p.range,deadzone:p.dead,sensitivity:100})){
+   $('opt'+k).value=v;$('opt'+k).oninput()
+  }
+ }
  const explain=()=>{$('schemeHint').textContent=['Automatic gas. Open either palm to brake. Extend a thumb to boost.','Move both hands closer for gas, back to coast. Open either palm to brake.','Grip for gas. Open both palms to brake. Pinch to boost.','Steer sideways. Make a fist for gas, open to brake and extend your thumb to boost.'][Number($('optscheme').value)]}
  $('optscheme').onchange=explain;explain()
  for(const key of ['range','sensitivity','deadzone','assist'])$('opt'+key).oninput=e=>$('val'+key).textContent=e.target.value+(['assist','sensitivity'].includes(key)?'%':'°')

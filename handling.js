@@ -1,16 +1,16 @@
 // One input format for touch, keys, steering-only camera and full gestures.
 function controlsForTick(){
- const axis=Number(!!(keys.KeyD||keys.ArrowRight))-Number(!!(keys.KeyA||keys.ArrowLeft))
+ const axis=Number(!!(keys.KeyD||keys.ArrowRight))-Number(!!(keys.KeyA||keys.ArrowLeft))||touchTurn||(!hand.active?pad.turn:0)
  const wheel=hand.active&&!axis,gestures=hand.active&&!options.hybrid
- const boost=!!(keys.KeyB||gestures&&hand.boost)
- const brake=!!(keys.KeyS||keys.ArrowDown||hand.active&&hand.brake)
+ const boost=!!(keys.KeyB||keys.ShiftLeft||keys.ShiftRight||!hand.active&&pad.boost||gestures&&hand.boost)
+ const brake=!!(keys.KeyS||keys.ArrowDown||!hand.active&&pad.brake>.06||hand.active&&hand.brake)
  const manualPower=keys.KeyW||keys.ArrowUp
- const power=manualPower?1:gestures?hand.power:Number(!options.manual)
- return {turn:axis||(wheel?hand.axis:0),wheel,boost,brake,
-  drift:!!(keys.Space||gestures&&!boost&&options.autoDrift&&hand.hard&&(options.scheme!==1||brake)),
+ const power=manualPower?1:gestures?hand.power:options.manual&&!hand.active?pad.gas:Number(!options.manual)
+ return {brakePower:!hand.active&&!keys.KeyS&&!keys.ArrowDown?pad.brake:1,turn:axis||(wheel?hand.axis:0),wheel,boost,brake,
+  drift:!!(keys.Space||!hand.active&&pad.drift||gestures&&!boost&&options.autoDrift&&hand.hard&&(options.scheme!==1||brake)),
   gas:power}
 }
-const drives=['AWD','FWD','RWD','RWD','AWD','RWD']
+const drives=['AWD','FWD','RWD','RWD','AWD','RWD','RWD','AWD','RWD','AWD','FWD','RWD']
 function driveTick(p,f,cmd,dt){
  const type=drives[choice],rear=type==='RWD',front=type==='FWD'
  const speed=clamp(p.v/86,0,1),k=bend(p.s)
@@ -18,10 +18,17 @@ function driveTick(p,f,cmd,dt){
  const lane=clamp(Math.round(p.x/4.22),-1,1)*4.22
  const nudge=options.lanes&&abs(cmd.turn)<.04&&p.v>8?clamp((lane-p.x)*.12-p.lateral*.04,-.15,.15):0
  const centre=nudge+clamp(p.v*p.v*k*.007,-.3,.3)*(1-abs(cmd.turn))*assist
- const target=clamp(cmd.turn+centre,-1,1)
+ // A quick tap trims the line. Hold for full lock. Reverse immediately to catch a slide.
+ const direction=Math.sign(cmd.turn)
+ if(p.direction!==direction){p.direction=direction;p.held=0}
+ p.held=(p.held||0)+dt
+ const keyTurn=cmd.wheel||touchTurn||pad.turn||!direction?cmd.turn:cmd.turn*lerp([.38,.52,.78][options.response],1,clamp(p.held/[.26,.165,.09][options.response],0,1))
+ const target=clamp(keyTurn+centre,-1,1)
  const quick=abs(target-steering)>.18||target*steering<0
- const rate=cmd.wheel?(quick?69:29)*(1-.12*speed):(target*steering<0?18:12)*(1-.22*speed)
- steering=lerp(steering,target,1-Math.exp(-dt*rate))
+ const tune=responseProfile()
+ const rate=cmd.wheel?(quick?tune.rate:tune.rate*.62)*(1-.12*speed):(target*steering<0?24:!cmd.turn?19:[10,14,19][options.response])*(1-.2*speed)
+ steering=cmd.wheel&&quick&&options.precision>0?target:lerp(steering,target,1-Math.exp(-dt*rate))
+ if(cmd.wheel)sampleApplied()
  let danger=Infinity
  if(options.warnings||options.emergency){
   for(const r of pack){
@@ -32,7 +39,8 @@ function driveTick(p,f,cmd,dt){
  p.alert=options.warnings&&danger<1.15
  p.autoStop=options.emergency&&danger<.65&&abs(cmd.turn)<.38
  braking=cmd.brake||p.autoStop
- p.pressure=clamp(p.pressure+(braking?dt*4.6:-dt*8),0,1)
+ const pressure=p.autoStop?1:braking?(cmd.brakePower??1):0
+ p.pressure+=clamp(pressure-p.pressure,-dt*8,dt*4.6)
  drifting=cmd.drift&&abs(steering)>.19&&p.v>20&&!p.autoStop&&(!braking||cmd.wheel&&options.scheme===1)
  if(energy<.3)depleted=true
  if(energy>=12)depleted=false
@@ -48,18 +56,21 @@ function driveTick(p,f,cmd,dt){
  const drive=throttle*f.acc*launch*(1-(p.v/(top*draft))**2)-(1-throttle)*(3+p.v*.075)-grade*9.8
  const brakeForce=f.braking*route().grip*p.pressure
  const rolling=(drifting?4:0)+(abs(p.x)>5.3?Math.min(15,p.v*.38):0)
- p.v=clamp(p.v+dt*((braking?0:drive+(boosting?20:0))-brakeForce-rolling),0,top+18)
+ p.v=lab?Math.min(30,p.v+dt*15):clamp(p.v+dt*((braking?0:drive+(boosting?20:0))-brakeForce-rolling),0,top+18)
  const counter=p.lateral*steering<0
  const grip=f.grip*route().grip*(drifting?(rear?.61:.73):1)*(1-.14*p.pressure)*(counter&&options.recovery?1+.22*assist:1)
  const slip=clamp(p.v*p.v*k,-50,50)
  const aim=steering*Math.min(13,p.v*.65)*(1.18-speed*(front?.41:.34))*(drifting?1.19:1)
- const limit=47*grip
- const demand=(aim-p.lateral)*(cmd.wheel&&quick?7.9:5.4)*grip
+ // Keep the higher response until sideways velocity reaches the requested line.
+ const catching=cmd.wheel&&!drifting
+ const reversal=aim*p.lateral<0
+ const limit=47*grip*(catching?tune.grip*(reversal?1.16:1):1)
+ const demand=(aim-p.lateral)*(catching?tune.follow:5.4)*grip
  const force=limit*Math.tanh(demand/limit)
  p.lateral=clamp(p.lateral+(force-slip*(drifting?.65:.45))*dt,-16,16)
  p.x+=p.lateral*dt
  const yaw=clamp(p.lateral/(14+p.v),-.22,.22)+steering*(drifting?(rear?.35:.26):.058)
- p.yaw=lerp(p.yaw,yaw,dt*(counter?12:9))
+ p.yaw=lerp(p.yaw,yaw,dt*(catching?18:counter?12:9))
 }
 let frameMean=1/60,diagnosticAt=-1
 function measureFrame(dt){if(dt>0)frameMean=lerp(frameMean,dt,.08)}

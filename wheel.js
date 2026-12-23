@@ -22,9 +22,9 @@ function calibration(){
  clearPedals();hand.confidence=0;$('readout').textContent='';practising=false;calibrationFrame=0;gripBase=0;$('signal').style.color=''
  spread=0;stable=neutral=0;resetSteering()
  hand.axis=0;hand.last=0;hand.gas=hand.brake=hand.boost=false
- const setup=training?'Hold level, then follow the prompts below the preview.':options.hands===1?'Hold one hand near the middle of the preview.':'Hold two loose fists level for 1.5 seconds.'
+ const setup=lab&&!training?'Centre your hands for 1.5 seconds. The lab handles speed.':training?'Hold level, then follow the prompts below the preview.':options.hands===1?'Hold one hand near the middle of the preview.':'Hold two loose fists level for 1.5 seconds.'
  $('latency').textContent=''
- modal('align',practice?'PRACTICE　 /　 NO RACE TIMER':'AI WHEEL　 /　 LOCAL CAMERA',training?'1 / 5':wheelNames[options.scheme],setup+(training?'':' '+instructions()),practice?'Recalibrate':'Use keys / touch',()=>{if(practice){training=null;calibration()}else{stopWheel();resume()}},'Garage',garage)
+ modal('align',practice?'PRACTICE　 /　 NO RACE TIMER':'AI WHEEL　 /　 LOCAL CAMERA',training?'1 / 5':wheelNames[options.scheme],setup+(training||lab?'':' '+instructions()),practice?'Recalibrate':'Use keys / touch',()=>{if(practice){training=null;calibration()}else{stopWheel();resume()}},'Garage',garage)
  if(practice&&!training){
   const meter=document.createElement('small');meter.id='testSteer';meter.textContent='Hold still for 1.5 seconds';$('copy').append(meter)
   const start=document.createElement('button');start.id='launchCam';start.textContent='Start race　↗';start.onclick=()=>{training=null;practice=false;calibration()};$('copy').append(start)
@@ -56,8 +56,8 @@ function trackingStatus(text){
 function incoming(data){
  clearTimeout(stall);busy=false
  if(mode!=='run'&&mode!=='align')return
- lag=performance.now()-sent
- $('latency').textContent=(localTracker?'COMPATIBILITY':'WORKER')+' • '+Math.round(lag)+' ms'
+ lag=performance.now()-sent;measureCapture(performance.now())
+ $('latency').textContent=(localTracker?'COMPATIBILITY':'WORKER')+' • '+Math.round(lag)+' ms • '+(telemetry?.fps||'–')+' Hz'
  processHands(data.landmarks||data,performance.now(),data.worldLandmarks)
 }
 function startTracking(owner){
@@ -102,11 +102,11 @@ async function compatibility(id){
  }catch(e){if(id===session)cameraError('tracking',e.message)}
 }
 async function enableWheel(test=false){
- stopWheel();practice=test===true;const id=session
+ stopWheel();resetCapture();practice=test===true;const id=session
  if(!isSecureContext||!navigator.mediaDevices?.getUserMedia){cameraError('protocol');return}
  if(self!==top&&document.featurePolicy?.allowsFeature('camera')===false){cameraError('frame');return}
  hand.active=true
- if(!practice&&!options.hybrid&&!learntBefore())training={index:0,since:null,turns:[]}
+ if(!lab&&!practice&&!options.hybrid&&!learntBefore())training={index:0,since:null,turns:[]}
  calibration()
  try{
   let stream
@@ -161,6 +161,7 @@ function processHands(h,now,world=[]){
  const ratio=(video.videoHeight||480)/(video.videoWidth||640)*4/3
  const aligning=mode==='align'&&!practising
  if(p.length!==options.hands||(!single&&Math.hypot(p[1][0]-p[0][0],(p[1][1]-p[0][1])*ratio)<34)){
+  hand.partial=true
   if(training)training.since=null
   if(!aligning&&partialWheel(p,now,ratio))return
   if(now-hand.last>185){clearPedals();if(mode==='run')hand.brake=true}
@@ -206,21 +207,21 @@ function track(now){
  if(!hand.active||mode==='paused'||document.hidden)return
  if(!frameTicket||localTracker||now-sent>120)sampleVideo(now)
  if(mode==='run'&&now-hand.last>Math.max(260,Math.min(450,lag*1.55))){
-  clearPedals();hand.axis*=.8;hand.brake=true;trackingStatus('TRACKING LOST')
+  clearPedals();hand.partial=true;hand.axis*=.8;hand.brake=true;trackingStatus('TRACKING LOST')
   if(now-hand.last>1150)calibration()
  }
 }
 function sampleVideo(now){
- const interval=localTracker?48:14
+ const interval=localTracker?clamp(lag*1.15,30,80):10
  if(ready&&!busy&&video.readyState>=2&&lastFrame!==video.currentTime&&now-sent>=interval){
   sent=performance.now();busy=true;lastFrame=video.currentTime
   const owner=worker,id=session
   if(localTracker){
-   try{incoming(localTracker.detectForVideo(video,sent))}
+   try{incoming(localTracker.detectForVideo(freshFrame(),sent))}
    catch(e){cameraError('tracking',e.message);return}
   }else{
    stall=setTimeout(()=>{if(owner===worker&&session===id)compatibility(id)},9000)
-   createImageBitmap(video).then(frame=>{
+   createImageBitmap(freshFrame()).then(frame=>{
     if(owner!==worker||id!==session){frame.close();return}
     try{owner.postMessage(frame,[frame])}catch(e){frame.close();throw e}
    }).catch(()=>{if(id===session&&owner===worker)compatibility(id)})

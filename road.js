@@ -21,14 +21,25 @@ const ambient=new T.HemisphereLight(0xfff7ed,0x8388bf,.93);scene.add(ambient)
 const ground=new T.Group();scene.add(ground)
 const sun=new T.DirectionalLight(0xffdfaf,.87);sun.position.set(-70,65,-65);scene.add(sun)
 const sky=new T.Mesh(new T.SphereGeometry(1350,48,24),new T.ShaderMaterial({
- side:T.BackSide,depthWrite:false,uniforms:{haze:{value:new T.Color()},zenith:{value:new T.Color()},night:{value:0}},
+ side:T.BackSide,depthWrite:false,uniforms:{haze:{value:new T.Color()},zenith:{value:new T.Color()},night:{value:0},clock:{value:0}},
  vertexShader:'varying vec3 dir;void main(){dir=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
- fragmentShader:`uniform vec3 haze,zenith; uniform float night; varying vec3 dir;
+ fragmentShader:`uniform vec3 haze,zenith; uniform float night;uniform float clock;
+ float hash(vec2 x){return fract(sin(dot(x,vec2(127.1,311.7)))*43758.545);}
+ float noise(vec2 x){
+  vec2 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);
+  return mix(mix(hash(i),hash(i+vec2(1.,0.)),f.x),mix(hash(i+vec2(0.,1.)),hash(i+1.),f.x),f.y);
+ } varying vec3 dir;
  void main(){
  vec3 d=normalize(dir);float h=max(d.y,0.);
  vec3 c=mix(haze,zenith,smoothstep(.0,.38,h));
+ vec2 uv=d.xz/(max(d.y,.01)+.08)*1.45+vec2(clock*.009,0.);
+ float cloud=.64*noise(uv)+.25*noise(uv*2.7)+.11*noise(uv*6.1);
+ float mass=smoothstep(.49,.68,cloud)*smoothstep(.01,.12,h);
+ c=mix(c,mix(vec3(1.,.91,.84),vec3(.28,.19,.42),night),mass*(.42+.14*smoothstep(.66,.78,cloud)));
+ vec2 stars=d.xz/(d.y+1.12)*440.;
+ c+=vec3(.74,.82,1.)*night*step(.992,hash(floor(stars)))*(1.-smoothstep(.06,.34,length(fract(stars)-.5)))*smoothstep(.02,.23,h);
  float r=length(d-normalize(vec3(-.38,.175,-1.)));
- c+=(1.-night)*(vec3(.62,.34,.12)*exp(-r*5.)+vec3(.8,.9,.7)*(1.-smoothstep(.056,.059,r)));
+ c+=(1.-night)*(vec3(.64,.31,.12)*exp(-r*5.)+vec3(.8,.9,.7)*(1.-smoothstep(.056,.059,r)));
  c+=night*vec3(.8,.89,1.)*(1.-smoothstep(.041,.044,r));
  gl_FragColor=vec4(c,1.);}`
 }))
@@ -114,8 +125,17 @@ function rebuild(){
  sun.color.setHex(r.sun);sun.intensity=course===1?.52:.86;ambient.intensity=course===1?.74:.96
  lake.material.color.setHex(r.water)
  for(let s=looping?0:-100;s<(looping?END:END+300);s+=4){
+ if(s%8===0)landmarks(s)
  const e=s+4,inside=tunnel(s),span=bridge(s)
  strip(s,e,-7,7,0,0,inside?0x242d40:r.road)
+ if(course===1&&!inside){
+  // Reflected bands from the illuminated guardrails on wet asphalt.
+  for(let d of [-1,1]){
+   const t=.5+.5*cos(s*.177)
+   strip(s,e,d*4.95,d*5.56,.006,.006,d>0?0x371838:0x102d43)
+   if(s%16)strip(s,s+3,d*(5.12-t*.57),d*5.28,.010,.010,d>0?0x732049:0x135376)
+  }
+ }
  for(let side of [-1,1]){
   const band=(a,b,y,z,color)=>strip(s,e,a*side,b*side,y,z,color)
   band(6.12,6.26,.012,.012,0xfff2ca)

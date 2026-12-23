@@ -1,4 +1,4 @@
-# Sunshift Racing 5.1 · AI Wheel Pro
+# Sunshift Racing 5.3 · Precision
 
 **Turn your hands into a steering wheel.**
 
@@ -16,6 +16,41 @@ For a first drive, choose the Apex GT and Pacific Coast. Select **AI wheel** for
 | Gate Rush | Choose a path through 24 gates and chase a personal score on each course. |
 | Rival Sprint | Start sixth and overtake five computer-controlled drivers. |
 | Time Attack | Set a time, then race a ghost of your best run through three sectors. |
+
+## Precision steering
+
+Start with **Steering lab → Sport → AI Wheel**. The 720 m course accelerates to 108 km/h for three slalom gates, three lane changes and three late barrier openings. Aim for the mint line between the cones. Missing an opening affects the lab score only. Pause to return to the garage. The keyboard and touch option gives a comparison on the same road.
+
+| Profile | Full turn | Dead zone | Intended feel |
+| --- | --- | --- | --- |
+| Comfortable | 40° | 4° | Gentle, more smoothing |
+| Sport | 28° | 2° | Quick corrections, direct response to sharp inputs |
+| Competitive | 20° | 1° | Short turns with minimal filtering |
+
+Selecting a preset saves its steering values. Settings lets you customise them further. Camera pedal modes remain independent. Personalising the wheel can adjust the turn range. Short single-hand dropouts use the last measured centre for up to 185 ms.
+
+The lab shows measured hand tilt (or sideways movement for one hand), the steering command and sideways car speed. Hz counts processed camera samples. The camera preview measures time to detection. The lab measures from sampling a video frame to the first physics step using it. Neither includes webcam exposure, earlier buffering or display delay. The game reduces tracking resolution when inference is consistently slow, then raises it when processing speeds up.
+
+## Overdrive
+
+Select the car name in the garage for the full lineup. Six new models are immediately available alongside your original cars. The garage shows top speeds with your workshop upgrades.
+
+| Model | Drive | Base top speed | Character |
+| --- | --- | --- | --- |
+| Rook V8 | RWD | 273 km/h | High torque, loose rear |
+| Kite 4X | AWD | 238 km/h | Fast launch and high grip |
+| Prism P1 | RWD | 304 km/h | Long straights |
+| Bison ST | AWD | 224 km/h | Quick pickup from low speeds |
+| Echo LX | FWD | 258 km/h | Stable turns |
+| Mica Spyder | RWD | 261 km/h | Agile open-top car |
+
+**Keyboard** — Use short taps for corrections or hold to reach full steering. Shift and B both activate boost. Choose Smooth, Balanced or Quick under Settings → Driving and speed.
+
+**Touch** — Hold gas on the right and slide your other thumb between the two arrows. The outer edges give full steering and the centre releases it.
+
+**Standard gamepad** — Choose Drive now. Use the left stick, right trigger for throttle, left trigger for brakes, A for boost, X for drift and Start for pause or resume. Button labels use the Xbox layout. Browser support and mappings vary.
+
+**Speed effects** — Full adds peripheral streaks and changes the chase camera as speed increases. Select Subtle or Off to reduce movement. The default follows the browser’s reduced-motion preference on first use.
 
 ## Endless and Traffic
 
@@ -50,7 +85,7 @@ AWD cars launch faster, FWD cars turn more gently at speed and RWD cars rotate m
 | Steer | A / D or left / right | Tilt the wheel, keeping its centre steady |
 | Brake | S or down | Open either palm |
 | Drift | Hold Space while turning above 72 km/h | Optional sustained hard turn above 72 km/h |
-| Boost | Hold B | Extend one thumb from a fist |
+| Boost | Hold B or Shift | Extend one thumb from a fist |
 | Switch view | C | CAM button |
 | Pause | Esc | Pause button |
 | Restart | R | R |
@@ -90,7 +125,7 @@ Each course is 4.8 km long. Earn one star to advance to the next World Tour roun
 
 Open **LV** to see your daily course, personal stats and 12 achievements. Progress, preferences and best runs are stored in the current browser and are specific to the site address. Clearing site data removes them.
 
-## Camera troubleshooting in 5.1
+## Camera troubleshooting in 5.3
 
 Open the game directly in a current Chrome or Edge tab on HTTPS or localhost. Select AI Wheel. Allow camera access. The preview should appear before local hand tracking finishes loading. Keep the tab visible while it loads. A progress label shows the compressed model download. Compatibility mode runs detection on the main thread at a lower rate if the worker fails.
 
@@ -113,7 +148,7 @@ Open [the local game](http://127.0.0.1:8792/). On systems where the Python comma
 
 ## Deploy on Vercel
 
-Import this repository as a static project. Extract this web ZIP. Place all files side by side in the repository root with index.html and vercel.json, including the camera .bin files. There is no separate vision folder in this build. Choose the Other framework preset and leave the build command empty. No environment variables or database are needed for V5.1. Deploy to the same production domain and use the same browser to keep your existing profile. A different address or port has separate local storage. After deployment, test both Drive now and AI wheel on the production address.
+Import this repository as a static project. Extract this web ZIP. Place all files side by side in the repository root with index.html and vercel.json, including the camera .bin files. There is no separate vision folder in this build. Choose the Other framework preset and leave the build command empty. No environment variables or database are needed for V5.3. Deploy to the same production domain and use the same browser to keep your existing profile. A different address or port has separate local storage. After deployment, test both Drive now and AI wheel on the production address.
 
 ## Technology and credits
 

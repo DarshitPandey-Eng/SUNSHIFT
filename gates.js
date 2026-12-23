@@ -23,7 +23,7 @@ function makeArch(gold){
 const arches=Array.from({length:3},()=>[makeArch(false),makeArch(true)])
 function renderGates(){
  for(const pair of arches)for(const a of pair)a.visible=false
- if(!rushMode||mode!=='run')return
+ if(lab||!rushMode||mode!=='run')return
  for(let i=0;i<3;i++){
   for(let g of skills.gates[skills.index+i]||[]){
    if(g.s-player.s>365)continue

@@ -1,5 +1,5 @@
 const routes=[
- {name:'Pacific Coast',label:'GOLDEN HOUR',color:'#ffd357',accent:0xff7235,grip:1,sky:0x337fc2,haze:0xffcf9f,fog:.0024,sun:0xffdea7,water:0x208cb0,road:0x393947,garage:844},
+ {name:'Pacific Coast',label:'GOLDEN HOUR',color:'#ffd357',accent:0xff7235,grip:1,sky:0x337fc2,haze:0xffcf9f,fog:.0024,sun:0xffdea7,water:0x208cb0,road:0x393947,garage:117},
  {name:'Neon District',label:'NIGHT RAIN',color:'#62faff',accent:0xff298b,grip:.90,sky:0x070a29,haze:0x69378b,fog:.005,sun:0x96afff,water:0x16214e,road:0x151c37,garage:410},
  {name:'Alpine Fury',label:'LIGHT SNOW',color:'#a8e7ff',accent:0x2779cf,grip:.82,sky:0x3e6da8,haze:0xddeaff,fog:.0044,sun:0xdbeaff,water:0x6188ac,road:0x4b566d,garage:798},
  {name:'Red Canyon',label:'DESERT SUN',color:'#ffba61',accent:0xf14319,grip:.96,sky:0x299ed0,haze:0xffca87,fog:.0027,sun:0xffdea0,water:0xc65425,road:0x473b43,garage:427},
