@@ -54,12 +54,7 @@ body.setup #cam{position:relative;left:0;width:min(100%,260px);margin:10px auto}
 @media(max-width:700px){header span,#hint{display:none}header{padding:17px 0}.brand{font-size:19px}article{width:90%;margin-top:16px}h1{font-size:clamp(32px,9vw,49px);margin:10px 0 max(23vh,145px)}h1 br{display:none}h1 em:before{content:' '}.kicker{font-size:10px}#garage{background:linear-gradient(#081325aa,transparent 29%,#08132533 34%,#081323ef 51%,#081323 78%)}#stats{margin:12px 0 18px}#detail{margin:8px 0}.actions button{min-height:48px}#tools button{padding:0 8px;min-height:38px}#top{gap:11px}#top strong{font-size:19px}small{font-size:9px}#map{width:84px}#speed{min-width:117px;font-size:10px}#km{font-size:36px}#cam{width:106px;left:calc(50% - 53px)}#touch button{font-size:11px}}
 @media(pointer:coarse),(max-width:700px){#speed,#map,#cam{bottom:84px}}
 @media(max-height:480px){#map{display:none}#speed{transform:scale(.68);transform-origin:bottom right}#cam{left:14px;width:110px}#notice{top:17%}}
-#cockpit{position:absolute;bottom:0;width:100%;height:25%;background:linear-gradient(175deg,#364151,#111628 35%,#070a11);clip-path:polygon(0 0,30% 17%,39% 7%,61% 7%,70% 17%,100% 0,100% 100%,0 100%)}
-#steering{position:absolute;left:50%;top:2%;width:min(39vw,48vh);aspect-ratio:1;translate:-50% 0;border:clamp(12px,3.9vh,34px) solid #10141b;box-shadow:0 -3px 0 #556376,inset 0 3px 3px #000;border-radius:100%}
-#steering:before,#steering:after,#steering i{position:absolute;content:"";background:#303a46}
-#steering:before{left:-4%;top:40%;width:108%;height:13%}
-#steering:after{left:32%;top:32%;width:36%;height:35%;border-radius:42%;background:#131720;border-top:3px solid #626a74}
-#steering i{width:6%;left:47%;top:-12%;height:14%;background:var(--lime)}
+
 @media(min-width:701px) and (max-width:1000px){article{width:30vw;min-width:305px}}
 @media(max-width:700px){#hud #cam{bottom:90px}#touch button{padding-inline:9px}}
 body>#cam{top:calc(4% + 56px);right:3%;left:auto;bottom:auto;width:clamp(96px,14vw,182px)}

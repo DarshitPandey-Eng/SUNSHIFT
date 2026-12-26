@@ -1,4 +1,4 @@
-# Sunshift Racing 5.3 · Precision
+# Sunshift Racing 5.4 · Apex
 
 **Turn your hands into a steering wheel.**
 
@@ -86,11 +86,20 @@ AWD cars launch faster, FWD cars turn more gently at speed and RWD cars rotate m
 | Brake | S or down | Open either palm |
 | Drift | Hold Space while turning above 72 km/h | Optional sustained hard turn above 72 km/h |
 | Boost | Hold B or Shift | Extend one thumb from a fist |
-| Switch view | C | CAM button |
+| Switch view | C or 1–4 | CAM button |
+| Look back | Hold Z | Rear-view mirror in cockpit |
 | Pause | Esc | Pause button |
 | Restart | R | R |
 
 On a touchscreen, use the on-screen buttons. Landscape orientation gives you more room to steer.
+
+### Inside the car
+Use 1 for chase, 2 for cockpit, 3 for bonnet or 4 for far chase. Your browser remembers your choice. Look for amber arrows on the windshield when a car is alongside or just behind you. The collision warnings setting controls those arrows. On wider screens, traffic also appears on the dashboard route map.
+
+The six-speed automatic shifts under load. Listen for the change in engine pitch and watch the revs fall. Brake before the bend to leave grip for turning. Release the drift button and ease the steering back to straighten out. Speed effects control camera lean.
+
+### Camera sampling
+Start with Adaptive. For fast hand movements, try Quick turns with the Sport steering profile. It asks for 60 fps and processes up to 384 pixels across. Actual frame rate depends on the camera and computer. For small or distant hands, Extra detail processes up to 768 pixels across. One-hand mode uses a single-hand detector. Run the steering lab to compare modes on your device.
 
 ### Camera setup
 
@@ -125,7 +134,7 @@ Each course is 4.8 km long. Earn one star to advance to the next World Tour roun
 
 Open **LV** to see your daily course, personal stats and 12 achievements. Progress, preferences and best runs are stored in the current browser and are specific to the site address. Clearing site data removes them.
 
-## Camera troubleshooting in 5.3
+## Camera troubleshooting in 5.4
 
 Open the game directly in a current Chrome or Edge tab on HTTPS or localhost. Select AI Wheel. Allow camera access. The preview should appear before local hand tracking finishes loading. Keep the tab visible while it loads. A progress label shows the compressed model download. Compatibility mode runs detection on the main thread at a lower rate if the worker fails.
 

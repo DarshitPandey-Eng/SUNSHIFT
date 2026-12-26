@@ -241,15 +241,16 @@ function buildCar(spec,ghost=false){
  if(!ghost)batchCar(body,wheels,[...decals,...wing],painted,spokes)
  if(ghost)group.traverse(m=>{if(m.isMesh)m.material=new T.MeshBasicMaterial({color:0x7efaff,wireframe:true,transparent:true,opacity:.32,depthWrite:false})})
  group.visible=false
- return {group,body,wheels,jets,lamps,painted,spokes,wing,decals}
+ return {half:length+.06,group,body,wheels,jets,lamps,painted,spokes,wing,decals}
 }
 function place(car,s,l,angle,speed,dt,turn=0,boost=false,braking=false){
  car.group.visible=true;orient(car.group,s,l,0,angle)
- car.body.rotation.z=lerp(car.body.rotation.z,-turn*.068,dt?Math.min(1,dt*10):1)
- car.body.rotation.x=lerp(car.body.rotation.x,braking?-.053:boost?.032:0,dt?Math.min(1,dt*12):1)
- car.body.position.y=speed>5?.009*sin(s*.54):0
+ const own=typeof player!=='undefined'&&player&&car===models[choice]&&mode==='run'
+ car.body.rotation.z=own?player.roll:0
+ car.body.rotation.x=own?player.pitch:0
+ car.body.position.y=speed>5?.005*sin(s*.54):0
  for(let {pivot,wheel} of car.wheels){
-  if(pivot.position.z<0)pivot.rotation.y=-turn*.32
+  if(pivot.position.z<0)pivot.rotation.y=-turn*lerp(.49,.13,clamp(speed/62,0,1))
   wheel.rotation.x-=speed*dt/.369
  }
  for(const m of car.jets){

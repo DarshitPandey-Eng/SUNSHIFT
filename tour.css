@@ -182,3 +182,13 @@ article{margin-top:2.5vh}
 #compare{width:100%}
 @media(max-width:700px),(pointer:coarse){#labPanel{bottom:78px;padding:6px;font-size:10px}#labPanel small{font-size:9px}}
 @media(max-width:440px){#labPanel{width:44%}}
+#viewLabel{position:absolute;top:27%;left:50%;transform:translateX(-50%);background:#071225cc;color:#d9f8ff;padding:6px 12px;border-radius:6px;text-transform:uppercase}
+#hud.inside #speed,#hud.inside #map{display:none}
+#hud.inside #feedback{bottom:39%}
+#hud.inside #combo{top:18%;left:74%}
+#hud.inside #labPanel{bottom:37%;transform-origin:left bottom;transform:scale(.85)}
+#hud.inside #diag{bottom:36%}
+@media(max-width:700px){#hud.inside #touch{bottom:4px}#hud.inside #touch button{min-height:36px}#hud.inside #combo{top:33%}}
+
+.blind{position:absolute;top:50%;font-size:clamp(14px,2vw,29px);color:#ffc252;text-shadow:0 0 10px #ff6722;background:#1e1008ba;padding:4px 8px;border-radius:6px}
+#blindLeft{left:4%}#blindRight{right:4%}

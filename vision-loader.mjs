@@ -20,7 +20,7 @@ async function readAsset(name,progress,signal){
  const stream=packed.stream().pipeThrough(new DecompressionStream('gzip'))
  return new Uint8Array(await new Response(stream).arrayBuffer())
 }
-export async function loadTracker(report,signal){
+export async function loadTracker(report,signal,numHands=2){
  const {HandLandmarker,FilesetResolver}=await import('./vision_bundle.mjs')
  const files=await FilesetResolver.forVisionTasks(base.href.slice(0,-1))
  const binary=files.wasmBinaryPath.split('/').pop()
@@ -30,7 +30,7 @@ export async function loadTracker(report,signal){
  const blob=URL.createObjectURL(new Blob([wasm],{type:'application/wasm'}))
  try{
   return await HandLandmarker.createFromOptions({...files,wasmBinaryPath:blob},{
-   baseOptions:{modelAssetBuffer},runningMode:'VIDEO',numHands:2,
+   baseOptions:{modelAssetBuffer},runningMode:'VIDEO',numHands,
    minHandDetectionConfidence:.46,minHandPresenceConfidence:.46,minTrackingConfidence:.48
   })
  }finally{URL.revokeObjectURL(blob)}

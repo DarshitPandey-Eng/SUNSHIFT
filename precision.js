@@ -12,7 +12,7 @@ function useProfile(i){
 }
 let telemetry
 function resetCapture(){
- telemetry={samples:0,t0:performance.now(),fps:0,width:640,slow:0,fast:0,frameTime:0,wait:false,ms:0,latest:0}
+ telemetry={samples:0,t0:performance.now(),fps:0,width:options.captureMode===1?384:options.captureMode===2?768:640,slow:0,fast:0,frameTime:0,wait:false,ms:0,latest:0}
 }
 function measureCapture(now){
  const t=telemetry
@@ -25,7 +25,7 @@ function measureCapture(now){
  t.slow=lag>65?t.slow+1:0
  t.fast=lag<29?t.fast+1:0
  if(t.slow>=5||t.fast>=65){
-  t.width=clamp(t.width+(t.slow?-128:128),384,640)
+  t.width=clamp(t.width+(t.slow?-128:128),384,[640,384,768][options.captureMode]||640)
   t.fast=t.slow=0
  }
 }

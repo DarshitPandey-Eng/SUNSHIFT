@@ -97,10 +97,11 @@ function trafficStep(dt){
    if(t>=1)r.dir=0
   }
   const dx=abs(r.x-p.x)
-  if(dz< -14||(!endless&&r.s>END+18)){
+  if(dz< -105||(!endless&&r.s>END+18)){
    r.car.used=r.car.group.visible=false;pack.splice(i,1);continue
   }
-  if(abs(dz)<4.32){
+  const length=models[choice].half+2.12
+  if(abs(dz)<length){
    r.min=Math.min(r.min,dx)
    if(dx<2.1){
     if(!r.touch){
@@ -109,14 +110,11 @@ function trafficStep(dt){
      loseLife('TRAFFIC')
      if(!f.lives)return
     }
-    const side=p.x===r.x?(r.x>0?-1:1):Math.sign(p.x-r.x)
-    if(abs(r.x+2.12*side)<5.83){
-     p.x=r.x+2.12*side;p.lateral=side*2.5
-    }else{p.s=r.s-4.33;p.v=Math.min(p.v,Math.max(0,r.v));p.lateral=-side*3}
+    separateCars(p,r,length,2.1,false)
    }
   }
-  if(dx>2.35||abs(dz)>4.65)r.touch=false
-  if(dz< -4.65&&!r.passed){
+  if(dx>2.35||abs(dz)>length+.32)r.touch=false
+  if(dz< -length-.32&&!r.passed){
    r.passed=true
    if(!r.hit){
     f.passed++

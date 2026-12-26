@@ -6,6 +6,19 @@ const drivers=[
  {name:'Blaze',pace:.965,look:36,space:2.35,line:.68,style:'Close overtakes'},
  {name:'Frost',pace:.95,look:65,space:2.98,line:.57,style:'Defensive lines'}
 ]
+// Resolve on the shallowest axis so bumper taps cannot throw cars across lanes.
+function separateCars(p,r,length,width,racing){
+ const dz=r.s-p.s,dx=p.x-r.x,side=Math.sign(dx)||(r.x>0?-1:1)
+ const edge=r.x+side*(width+.012)
+ if(length-abs(dz)<width-abs(dx)||abs(dz)>2&&abs(dx)<.92||!racing&&abs(edge)>5.83&&abs(dz)>2){
+  if(dz>=0){p.s=Math.max(0,r.s-length-.012);p.v=Math.min(p.v,Math.max(0,r.v-1))}
+  else{r.s=p.s-length-.012;r.v=Math.min(r.v,Math.max(0,p.v-1))}
+ }else{
+  p.x=clamp(edge,-5.78,5.78)
+  if(racing||abs(edge)>5.78)r.x=p.x-side*(width+.012)
+  p.lateral=side*Math.min(2.6,p.v*.17)
+ }
+}
 function rivalsStep(dt){
  if(!pack.length)return
  const field=[player,...pack],difficulty=options.skill
@@ -52,10 +65,9 @@ function rivalsStep(dt){
   r.v+=clamp(target-r.v,-22*dt,dt*(11.2+1.35*difficulty+(r.boost?12:0))*driver.pace)
   r.x+=dx*dt;r.s+=r.v*dt;r.yaw=dx*.016+(driver.name==='Viper'?k*4:0)
   if(r.s>=END){r.finished=true;r.time=elapsed}
-  if(!r.finished&&abs(r.s-player.s)<4.28&&abs(r.x-player.x)<2.12){
-   const side=player.x>=r.x?1:-1
-   player.x=clamp(r.x+2.16*side,-5.78,5.78);r.x=player.x-side*2.16
-   player.lateral=side*3.5
+  const length=models[choice].half+r.car.half
+  if(!r.finished&&abs(r.s-player.s)<length&&abs(r.x-player.x)<2.12){
+   separateCars(player,r,length,2.12,true)
    if(damage<=0){hit();player.v*=r.s>player.s?.82:.95;r.v*=.93}
   }
  }

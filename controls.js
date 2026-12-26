@@ -1,4 +1,4 @@
-const options={precision:1,motion:matchMedia("(prefers-reduced-motion: reduce)").matches?0:2,response:1,scheme:0,skipLearn:false,autoDrift:false,lanes:false,warnings:true,emergency:false,corner:true,recovery:true,gasHand:0,hybrid:false,metrics:false,assist:40,grip:1,trigger:0,manual:true,skill:1,quality:1,hands:2,sensitivity:100,deadzone:2,swap:false,predict:true,range:28}
+const options={captureMode:0,view:0,precision:1,motion:matchMedia("(prefers-reduced-motion: reduce)").matches?0:2,response:1,scheme:0,skipLearn:false,autoDrift:false,lanes:false,warnings:true,emergency:false,corner:true,recovery:true,gasHand:0,hybrid:false,metrics:false,assist:40,grip:1,trigger:0,manual:true,skill:1,quality:1,hands:2,sensitivity:100,deadzone:2,swap:false,predict:true,range:28}
 try{const saved=JSON.parse(localStorage.getItem('sunshift4.prefs'))||{};for(const k of Object.keys(options))if(typeof saved[k]===typeof options[k])options[k]=saved[k]}catch{}
 try{
  const old=JSON.parse(localStorage.getItem('sunshift4.prefs')||'{}')
@@ -6,6 +6,7 @@ try{
 }catch{}
 options.hands=options.scheme===3?1:2
 function applySettings(){
+ viewIndex=views[options.view]?options.view:0
  options.hands=options.scheme===3?1:2
  quality=options.quality;resize()
  try{localStorage.setItem('sunshift4.prefs',JSON.stringify(options))}catch{}
@@ -19,9 +20,9 @@ function preferences(){
  const group=(title,body)=>'<details class="adjust"><summary>'+title+'</summary>'+body+'</details>'
  const form=field('scheme','AI Wheel',wheelNames.map((s,i)=>[i,s]))+'<p id="schemeHint"></p>'+
  field('precision','Steering profile',profiles.map((p,i)=>[i,p.name+' · '+p.range+'°']))+
- field('hybrid','Camera pedals',[[false,'Use preset'],[true,'Keys or touch']])+
+ field('captureMode','Camera sampling',[[0,'Adaptive'],[1,'Quick turns'],[2,'Extra detail']])+field('hybrid','Camera pedals',[[false,'Use preset'],[true,'Keys or touch']])+
  field('manual','Keys / touch throttle',[[true,'Manual'],[false,'Automatic']])+
- group('Driving and speed',field('response','Key response',[[0,'Smooth'],[1,'Balanced'],[2,'Quick']])+field('motion','Speed effects',[[0,'Off'],[1,'Subtle'],[2,'Full']]))+
+ group('Driving and speed',field('view','Camera view',views.map((v,i)=>[i,v]))+field('response','Key response',[[0,'Smooth'],[1,'Balanced'],[2,'Quick']])+field('motion','Speed effects',[[0,'Off'],[1,'Subtle'],[2,'Full']]))+
  group('Steering and gestures',field('range','Full turn',null,20,55,'°')+field('sensitivity','Sensitivity',null,55,150,'%')+field('deadzone','Dead zone',null,0,10,'°')+toggle('predict','Motion prediction')+
  field('gasHand','Classic throttle hand',[[0,'Either'],[1,'Left'],[2,'Right']])+field('grip','Gesture detection',[[0,'Forgiving'],[1,'Normal'],[2,'Precise']])+field('trigger','Boost gesture',[[0,'Preset'],[1,'Thumb out'],[2,'Pinch'],[3,'Either']])+field('swap','Open palm',[[false,'Brake'],[true,'Boost']]))+
  group('Driver assists',field('assist','Bend assist',null,0,100,'%')+toggle('lanes','Lane centring')+toggle('warnings','Collision warnings')+toggle('emergency','Emergency braking')+toggle('corner','Corner speed')+toggle('recovery','Slide recovery')+toggle('autoDrift','Camera auto drift'))+

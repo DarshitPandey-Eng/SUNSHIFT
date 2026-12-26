@@ -1,5 +1,5 @@
 'use strict'
-let rushMode=false,throttle=0,mode='menu',choice=0,solo=false,orbit=0,drag=null,hood=false,muted=false
+let rushMode=false,throttle=0,mode='menu',choice=0,solo=false,orbit=0,drag=null,muted=false
 let depleted=false,player,pack=[],elapsed,count,energy,steering,boosting,braking,drifting,damage,driftMeters,gate,msg='',expiry,ghost=[],replay=[],oldBest,rank,penalty
 const keys={},stepSize=1/120
 function format(t){
@@ -68,7 +68,7 @@ $('rush').onclick=()=>{endless=trafficMode=false;rushMode=solo=true;select(0)}
 $('garage').onpointerdown=e=>{if(!e.target.closest('button,select,input')){drag=e.clientX;$('garage').setPointerCapture(e.pointerId)}}
 $('garage').onpointermove=e=>{if(drag!==null){orbit+=(e.clientX-drag)*.009;drag=e.clientX}}
 $('garage').onlostpointercapture=()=>drag=null
-$('help').onclick=()=>modal('help','QUICK GUIDE','Driving guide','<b>Hold W, ↑ or GAS to accelerate.</b> Release to coast. Select Auto in the garage for automatic throttle. Steer with A / D or arrows. Hold S or ↓ to brake. Use Space while turning to drift and B to boost. Follow a rival closely to charge boost. Endless repeats the course with changing traffic until your third hit. Chain close passes within five seconds for up to 5× bonus points. In Traffic, survive 4.8 km with three lives. Each new car or barrier hit costs a life. In Gate Rush, aim your car centre between the posts. Gold gives 350 points, cyan gives 150 and boost. Drift or boost through a gate for a bonus.<p>C switches view, Esc pauses, R restarts and M toggles sound. On touchscreens slide between arrows for fine control. Hold Shift for boost. Standard gamepad uses the left stick, triggers, A for boost and X for drift. Tap the car name to see the full garage.</p><b>AI wheel</b> uses your camera locally. '+instructions()+' Select Try gestures for untimed practice. Camera auto drift is optional in Driver assists.','Got it',garage,'Drive now',()=>begin(false))
+$('help').onclick=()=>modal('help','QUICK GUIDE','Driving guide','<b>Hold W, ↑ or GAS to accelerate.</b> Release to coast. Select Auto in the garage for automatic throttle. Steer with A / D or arrows. Hold S or ↓ to brake. Use Space while turning to drift and B to boost. Follow a rival closely to charge boost. Endless repeats the course with changing traffic until your third hit. Chain close passes within five seconds for up to 5× bonus points. In Traffic, survive 4.8 km with three lives. Each new car or barrier hit costs a life. In Gate Rush, aim your car centre between the posts. Gold gives 350 points, cyan gives 150 and boost. Drift or boost through a gate for a bonus.<p>C cycles through chase, cockpit, bonnet and far chase. Number keys 1–4 select a view. Z looks behind while held.  Esc pauses, R restarts and M toggles sound. On touchscreens slide between arrows for fine control. Hold Shift for boost. Standard gamepad uses the left stick, triggers, A for boost and X for drift. Tap the car name to see the full garage.</p><b>AI wheel</b> uses your camera locally. '+instructions()+' Select Try gestures for untimed practice. Camera auto drift is optional in Driver assists.','Got it',garage,'Drive now',()=>begin(false))
 let audio,master,motor,second,engine,wind,shift=0
 function soundInit(){
  if(audio){audio.resume();return}
@@ -96,7 +96,7 @@ function beep(hz,duration=.16,end=hz){
 }
 function mix(){
  if(!master)return
- const time=audio.currentTime,live=mode==='run',speed=player?.v||0,gear=Math.min(6,1+Math.floor(speed/12)),pitch=(fleet[choice].tone||1)*(42+speed*.91+(speed-(gear-1)*12)*4.4)
+ const time=audio.currentTime,live=mode==='run',speed=player?.v||0,gear=player?.gear||1,pitch=(fleet[choice].tone||1)*(30+(player?.rpm||900)*.018)
  engine.echo.gain.setTargetAtTime(live&&tunnel(player.s)?.36:0,time,.08)
  master.gain.setTargetAtTime(muted?0:.67,time,.025)
  motor.frequency.setTargetAtTime(pitch,time,.056);second.frequency.setTargetAtTime(pitch*2.02,time,.05)
@@ -110,7 +110,7 @@ function begin(cam,test=false){
  $('combo').hidden=true
  $('diag').hidden=!!lab||!options.metrics
  surge=sweep=kick=0;clearTouch();pen.clearRect(0,0,rushLayer.width,rushLayer.height);throttle=0;peak=0;runSettled=false;soundInit();hideCars();stopWheel();trackMarks.count=0;lastSkid=null
- player={id:0,pressure:0,s:0,x:0,v:0,lateral:0,yaw:0};elapsed=damage=steering=driftMeters=penalty=0
+ player={id:0,gear:1,rpm:900,shiftTime:0,pitch:0,roll:0,slide:0,pressure:0,s:0,x:0,v:0,lateral:0,yaw:0};elapsed=damage=steering=driftMeters=penalty=0
  boosting=braking=drifting=false;depleted=false;energy=65;gate=1;msg='';expiry=0
  pack=lab||solo?[]:rivals.map((car,i)=>({id:i+1,car,s:9+i*8,x:i%2?2.35:-2.35,v:0,lane:i%2?2.35:-2.35,think:.17*i,driver:drivers[i],finished:false,charge:1,burst:0,passed:false}))
  rank=1+pack.length;const saved=record();oldBest=saved.time||Infinity;ghost=!lab&&solo?saved.samples||[]:[];replay=[]
@@ -211,11 +211,18 @@ function hud(){
  $('remaining').textContent=Math.max(0,(END-player.s)/1000).toFixed(2)+' KM'
  
  $("hud").classList.toggle('boost',boosting);$("hud").classList.toggle('hit',damage>.28)
- $('cockpit').hidden=!hood;$('steering').style.transform='rotate('+(steering*75)+'deg)'
- const v=player.v,gear=Math.min(6,1+Math.floor(v/12))
+ $('hud').classList.toggle('inside',viewIndex===1)
+ const blind=viewIndex===1&&options.warnings&&!keys.KeyZ
+ for(const side of [-1,1]){
+  const near=blind&&pack.some(r=>!r.finished&&r.s-player.s> -8&&r.s-player.s<2.2&&(r.x-player.x)*side>1.4&&(r.x-player.x)*side<5)
+  $(side<0?'blindLeft':'blindRight').hidden=!near
+ }
+ $('viewLabel').hidden=performance.now()>viewUntil
+ $('viewLabel').textContent=views[viewIndex]
+ const v=player.v,gear=player.gear
  $('rank').textContent=solo?gate+' / 3':rank+' / 6'
  $('time').textContent=format(elapsed);$('km').textContent=Math.round(v*3.6)
- $('gear').textContent='G'+gear;$('rpm').style.width=Math.min(100,20+(v-12*(gear-1))*6.6)+'%'
+ $('gear').textContent='G'+gear;$('rpm').style.width=Math.min(100,player.rpm/82)+'%'
  $('charge').style.width=energy+'%';$('nitro').textContent=(boosting?'BOOSTING':drifting?'DRIFT +':'BOOST')+'　'+Math.floor(energy)+'%'
  $('progress').firstElementChild.style.width=player.s/END*100+'%'
  $('notice').textContent=count>0?Math.ceil(count):elapsed<.75?'GO!':expiry>elapsed?msg:drifting?'DRIFT':boosting?'BOOST':''
@@ -237,9 +244,11 @@ function render(dt,now){
  }else if(player){
   const p=player
   place(models[choice],p.s,p.x,p.yaw,p.v,dt,steering,boosting,braking)
+  const hood=viewIndex===1||viewIndex===2
   models[choice].group.visible=!hood
   for(let r of pack){
-   if(r.finished||r.s<p.s-10||r.s>p.s+450){r.car.group.visible=false;continue}
+   const inChaseCamera=!hood&&!keys.KeyZ&&r.s<p.s-3&&abs(r.x-p.x)<1.55
+   if(inChaseCamera||r.finished||r.s<p.s-(viewIndex===1||keys.KeyZ?105:13)||r.s>p.s+450){r.car.group.visible=false;continue}
    place(r.car,r.s,r.x,r.yaw,r.v,dt,0,r.boost)
    if(trafficMode)turnSignals(r)
   }
@@ -252,12 +261,17 @@ function render(dt,now){
   if(mode==='run')speedView(dt)
   const intensity=options.motion*.5
   const velocity=clamp(p.v/88,0,1)
-  const distance=hood?.8:(innerWidth<650?-8.5:-7.3)+intensity*(velocity*.62+surge*.42)
-  const shake=intensity*(damage*.09*sin(now*.113)+surge*.014*sin(now*.065))
-  camera.position.copy(at(p.s+distance,p.x*(hood?1:.94)+shake,hood?1.19:3.06-intensity*(velocity*.34+surge*.13)))
-  camera.lookAt(at(p.s+(hood?21:14),p.x*.84+steering*.8+intensity*clamp(p.lateral*.035,-.35,.35),hood?.97:.76))
-  camera.rotateZ(bank(p.s)*.36-steering*.017-intensity*p.lateral*.002)
-  const target=(hood?73:59)+5+intensity*(velocity*velocity*12+surge*7-4)+(innerWidth<650?9:0)
+  const cockpit=viewIndex===1,far=viewIndex===3
+  const distance=hood?(cockpit?-.12:1.05):(far?-11.2:innerWidth<650?-8.5:-7.3)+intensity*(velocity*.62+surge*.42)
+  const shake=intensity*(damage*.055*sin(now*.113)+surge*.008*sin(now*.065))
+  const seat=cockpit?-.32:0
+  const heightEye=cockpit?(choice===9?1.46:choice===8?1.03:1.19):1.08
+  const gaze=hood?25:far?20:14
+  const lead=clamp(p.yaw,-.26,.26)*(hood?6:2)+steering*.55
+  camera.position.copy(at(p.s+distance,p.x*(hood?1:.94)+seat+shake,hood?heightEye:far?4.65:3.06-intensity*(velocity*.34+surge*.13)))
+  camera.lookAt(at(p.s+gaze,p.x*(hood?.98:.84)+seat+lead,hood?heightEye-.92+intensity*p.pitch*7:far?.89:.76))
+  camera.rotateZ(bank(p.s)*.5-intensity*(p.roll*.48+steering*.009))
+  const target=(cockpit?68:hood?76:far?62:64)+intensity*(velocity*velocity*(hood?6:12)+surge*(hood?3:7)-3)+(innerWidth<650?9:0)
   camera.fov=lerp(camera.fov,target,count>2?1:1-Math.exp(-7*dt))
   camera.updateProjectionMatrix()
   if(mode==='run'&&count>1.25&&elapsed===0&&!hood){
@@ -265,19 +279,24 @@ function render(dt,now){
    camera.position.copy(at(-7.3+smooth*4.5,4.4*smooth,3.06-smooth*1.9))
    camera.lookAt(at(14-smooth*14,0,.76))
   }
+  if(mode==='run'&&keys.KeyZ){
+   camera.position.copy(at(p.s-2.8,p.x,1.8));camera.lookAt(at(p.s-22,p.x,1))
+   camera.fov=76;camera.updateProjectionMatrix()
+  }
   if(mode==='run')hud()
  }
- renderGates(now);showMarkers();lighting();atmosphere(now);smokeStep(dt);sky.position.copy(camera.position);renderer.render(scene,camera)
+ renderGates(now);showMarkers();lighting();atmosphere(now);smokeStep(dt);sky.position.copy(camera.position);renderer.render(scene,camera);cabinRender(now)
 }
 $('drive').onclick=()=>begin(false);$('hands').onclick=()=>begin(true)
 $('pause').onclick=pause
 $('mute').onclick=()=>{muted=!muted;$('mute').textContent=muted?'OFF':'♪'}
-$('view').onclick=()=>hood=!hood
+$('view').onclick=()=>setView((viewIndex+1)%views.length)
 onkeydown=e=>{
  if(mode!=='run'&&mode!=='paused')return
  if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault()
  keys[e.code]=true;if(e.repeat)return
  if(e.code==='Escape'){if(mode==='paused')$('primary').click();else pause()}
+ if(/^Digit[1-4]$/.test(e.code))setView(Number(e.code.slice(-1))-1)
  if(e.code==='KeyC')$('view').click()
  if(e.code==='KeyM')$('mute').click()
  if(e.code==='KeyR')begin(hand.active)
