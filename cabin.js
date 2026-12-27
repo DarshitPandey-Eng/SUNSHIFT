@@ -45,6 +45,7 @@ function makeInterior(){
  hub(.36,.01,metal);hub(.33,.062,leather);hub(.184,.1,dark)
  for(let i=-1;i<=1;i++)box(wheel,trim,i*.057,0,.14,.035,.124,.018).rotation.z=-.37
  // Live mirrored rear view. Only refresh the small target at a fixed cadence.
+ const skippedChunks=[]
  const rear=new T.PerspectiveCamera(32,4,.14,150)
  const target=new T.WebGLRenderTarget(384,96,{minFilter:T.LinearFilter,magFilter:T.LinearFilter})
  const mirror=part(base,new T.PlaneGeometry(1,1),new T.MeshBasicMaterial({map:target.texture}),0,0,-.955)
@@ -195,12 +196,23 @@ function makeInterior(){
    display.mesh.scale.set(width*1000/534*1.04,width*205/534*1.04,1)
    display.mesh.position.set(((wx-.5)*a+width*(500-267)/534)*1.04,-(compact?.251:.285)*1.04,-1.04)
    if(now-lastDash>33){instruments();display.tex.needsUpdate=true;lastDash=now}
-   if(now-lastRear>(quality===0?160:hand.active?110:75)||now<lastRear){
+   if(now-lastRear>(quality===0||scale<.85?185:hand.active?130:90)||now<lastRear){
     rear.position.copy(at(p.s-.9,p.x,1.41));rear.lookAt(at(p.s-19,p.x,1.08));rear.rotateZ(-bank(p.s))
     const sh=renderer.shadowMap.autoUpdate
     renderer.shadowMap.autoUpdate=false
-    renderer.setRenderTarget(target);renderer.render(scene,rear);renderer.setRenderTarget(null)
-    renderer.shadowMap.autoUpdate=sh;lastRear=now
+    // Rear camera only needs the two road sections immediately behind the driver.
+    for(const chunk of ground.children){
+     let delta=chunk.userData.end-p.s
+     if(looping&&delta>END/2)delta-=END
+     if(looping&&delta< -END/2)delta+=END
+     if(chunk.visible&&(delta>235||delta< -150)){
+      skippedChunks.push(chunk);chunk.visible=false
+     }
+    }
+    sky.scale.setScalar(.095);renderer.setRenderTarget(target);renderer.render(scene,rear);renderer.setRenderTarget(null)
+    for(const chunk of skippedChunks)chunk.visible=true
+    skippedChunks.length=0
+    sky.scale.setScalar(1);renderer.shadowMap.autoUpdate=sh;lastRear=now
    }
   }
   renderer.autoClear=false;renderer.clearDepth();renderer.render(interior,lens);renderer.autoClear=true

@@ -44,7 +44,7 @@ function commuter(i){
 }
 function startTraffic(){
  written=0;sampled=-1
- flow={laps:0,streak:0,best:0,until:0,serial:0,lives:3,passed:0,close:0,bonus:0,wall:0,n:0,tail:0,gap:1,seed:347+course*131+options.skill*7}
+ flow={deadline:44,splits:[],lastHit:0,laps:0,streak:0,best:0,until:0,serial:0,lives:3,passed:0,close:0,bonus:0,wall:0,n:0,tail:0,gap:1,seed:347+course*131+options.skill*7}
  fillTraffic()
 }
 function fillTraffic(){
@@ -87,11 +87,21 @@ function trafficStep(dt){
  f.tail+=speed*dt
  for(let i=pack.length-1;i>=0;i--){
   const r=pack[i]
-  r.v=Math.max(0,speed+2.1*cos(elapsed*.42+r.phase));r.s+=dt*r.v
+  const target=Math.max(0,speed+2.1*cos(elapsed*.42+r.phase))
+  const behind=p.s-r.s
+  const following=behind>0&&behind<26&&abs(p.x-r.x)<2.24
+  const desired=following?Math.min(target,Math.max(0,p.v+(behind-8)*1.35)):target
+  r.v+=clamp(desired-r.v,-dt*22,dt*5)
+  r.s+=dt*r.v
   const dz=r.s-p.s
   if(r.dir&&dz<225){
-   if(!r.signal)r.signal=elapsed
-   const t=clamp((elapsed-r.signal-1.1)/1.25,0,1)
+   if(!r.signal||elapsed-r.signal<1.1){
+    const nextGap=dz+(r.v-p.v)*1.25
+    const merging=nextGap<13&&nextGap> -10&&abs(p.x-r.from-r.dir*4.22)<2.4
+    if(merging)r.dir=0
+    else if(!r.signal)r.signal=elapsed
+   }
+   const t=r.dir?clamp((elapsed-r.signal-1.1)/1.25,0,1):0
    r.x=r.from+r.dir*4.22*t*t*(3-2*t)
    r.yaw=r.dir*.12*sin(PI*t)
    if(t>=1)r.dir=0
@@ -120,13 +130,15 @@ function trafficStep(dt){
     f.passed++
     if(r.min<2.85){
      kick=elapsed+.23
+     if(relay)f.deadline++
      f.close++;f.streak=Math.min(5,f.streak+1);f.best=Math.max(f.best,f.streak);f.until=elapsed+5
      f.bonus+=100*f.streak;energy=Math.min(100,energy+10)
-     popup('CLOSE PASS  +'+100*f.streak+'  •  +10 BOOST','#75efff')
+     popup('CLOSE PASS  +'+100*f.streak+(relay?'  •  +1s':'  •  +10 BOOST'),'#75efff')
     }
    }
   }
  }
+ if(relay&&relayStep())return
  captureTraffic()
  fillTraffic()
  if(!endless&&p.s>=END)finishTraffic()
@@ -137,8 +149,14 @@ function turnSignals(r){
  if(lamp.visible)lamp.position.set(.86*r.dir,.78,2.22)
 }
 function metres(){return Math.floor(flow.laps*END+Math.min(player.s,END))}
-function trafficScore(){return metres()+flow.passed*50+flow.bonus+(!endless&&player.s>=END?flow.lives*500:0)}
+function trafficScore(){return (relay&&player.s>=END?Math.floor(Math.max(0,flow.deadline-elapsed)*100):0)+metres()+flow.passed*50+flow.bonus+(!endless&&player.s>=END?flow.lives*500:0)}
 function trafficHud(){
+ if(relay){
+  const left=Math.max(0,flow.deadline-elapsed)
+  $('time').style.color=left<8?'#ff8064':'#87ffdd'
+  $('remaining').textContent='S'+(flow.splits.length+1)+'  •  '+Math.ceil((flow.splits.length+1)*1600-player.s)+' m'
+  $('progress').firstElementChild.style.width=(player.s%1600)/16+'%'
+ }
  if(endless)$('remaining').textContent=(metres()/1000).toFixed(2)+' KM'
  const badge=$('combo')
  badge.hidden=!flow.streak
@@ -153,7 +171,7 @@ function trafficHud(){
 function finishTraffic(){
  if(runSettled)return
  captureTraffic(true)
- const win=!endless&&flow.lives>0,cam=hand.active,score=trafficScore(),prev=record().points||0
+ const win=!endless&&flow.lives>0&&player.s>=END,cam=hand.active,score=trafficScore(),prev=record().points||0
  stopWheel()
  let saved=true
  if(score>prev)try{localStorage.setItem(storageKey(),JSON.stringify({points:score}))}catch{saved=false}
@@ -161,8 +179,9 @@ function finishTraffic(){
  runSettled=true
  beep(win?420:140,.5,win?990:42)
  const rows=[['Distance',metres()+' m'],['Clean passes',flow.passed],['Close calls',flow.close],['Top combo',flow.best+'×'],['Best',Math.max(prev,score)],['Time',format(elapsed)]]
- modal('finish',(endless?'ENDLESS  /  ':'TRAFFIC  /  ')+(win?'ROAD CLEAR':'OUT OF LIVES')+(score>prev?'  •  NEW BEST':''),score.toLocaleString()+' pts',
- '<main class="stats results">'+rows.map(([k,v])=>'<span>'+k+'<strong>'+v+'</strong></span>').join('')+'</main><p>'+(win?'Finish bonus  +'+flow.lives*500+' pts  ·  +'+reward.xp+' XP '+reward.messages.join(' · '):(reward?'+'+reward.xp+' XP  ·  ':'')+'Watch the amber indicators for lane changes.')+'</p>'+(saved?'':'Could not save this score.'),'Run again',()=>begin(cam),'Garage',garage)
+ modal('finish',(relay?'RELAY  /  ':endless?'ENDLESS  /  ':'TRAFFIC  /  ')+(win?'ROAD CLEAR':flow.lives?'TIME UP':'OUT OF LIVES')+(score>prev?'  •  NEW BEST':''),score.toLocaleString()+' pts',
+ '<main class="stats results">'+rows.map(([k,v])=>'<span>'+k+'<strong>'+v+'</strong></span>').join('')+'</main><p>'+(win?'Finish bonus  +'+(flow.lives*500+(relay?Math.floor(Math.max(0,flow.deadline-elapsed)*100):0))+' pts  ·  +'+reward.xp+' XP '+reward.messages.join(' · '):(reward?'+'+reward.xp+' XP  ·  ':'')+'Watch the amber indicators for lane changes.')+'</p>'+(saved?'':'Could not save this score.'),'Run again',()=>begin(cam),'Garage',garage)
+ if(relay)relayReport()
  reviewTraffic()
 }
 // A straightened view of the next 130 metres, including cars alongside.

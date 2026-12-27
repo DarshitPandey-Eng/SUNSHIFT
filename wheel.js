@@ -1,5 +1,6 @@
 const camBox=$('cam'),video=camBox.querySelector('video'),ctx=$('overlay').getContext('2d')
 const hand={gas:false,active:false,axis:0,brake:false,boost:false,last:0,confidence:0}
+let calibrationId=0,frameCalibration=0,lastStats=0
 let sent=0,lag=0,spread=0,frameTicket=0
 let worker,ready,busy,lastFrame,stable,neutral,filteredAngle,loadingTimer
 let session=0,localTracker=null,controller=null,stall,previewTimer
@@ -19,6 +20,7 @@ function stopWheel(){
  camBox.hidden=true;document.body.classList.remove('setup');document.body.append(camBox)
 }
 function calibration(){
+ calibrationId++;camBox.classList.remove("compactSignal")
  clearPedals();hand.confidence=0;$('readout').textContent='';practising=false;calibrationFrame=0;gripBase=0;$('signal').style.color=''
  spread=0;stable=neutral=0;resetSteering()
  hand.axis=0;hand.last=0;hand.gas=hand.brake=hand.boost=false
@@ -56,8 +58,13 @@ function trackingStatus(text){
 function incoming(data){
  clearTimeout(stall);busy=false
  if(mode!=='run'&&mode!=='align')return
- lag=performance.now()-sent;measureCapture(performance.now())
+ const stamp=performance.now()
+ lag=stamp-sent;measureCapture(stamp)
+ if(frameCalibration!==calibrationId&&!Array.isArray(data))return
+ if(stamp-lastStats>180){
+ lastStats=stamp
  $('latency').textContent=(localTracker?'COMPATIBILITY':'WORKER')+' • '+Math.round(lag)+' ms • '+(telemetry?.fps||'–')+' Hz'
+ }
  if(mode==="run"&&lag>450)return
  processHands(data.landmarks||data,performance.now(),data.worldLandmarks)
 }
@@ -146,7 +153,7 @@ async function enableWheel(test=false){
 function processHands(h,now,world=[]){
  ctx.clearRect(0,0,320,240)
  const p=h.map(a=>[0,5,9,13,17].reduce(([x,y],i)=>[x+(1-a[i].x)*64,y+a[i].y*48],[0,0])).sort((a,b)=>a[0]-b[0])
- for(const a of h){
+ if(mode!=='run'||!options.cleanCam)for(const a of h){
   ctx.strokeStyle='#61e5ff';ctx.lineWidth=2
   for(const chain of [[0,1,2,3,4],[0,5,6,7,8],[5,9,10,11,12],[9,13,14,15,16],[13,17,18,19,20],[17,0]]){
    ctx.beginPath()
@@ -198,7 +205,7 @@ function processHands(h,now,world=[]){
    clearPedals()
    if(training){training.centred=true;return}
    if(practice){practising=true;$('heading').textContent='Try the wheel';hand.last=now;return}
-   document.body.append(camBox);document.body.classList.remove('setup');hand.last=now;resume();if(video.paused)video.play().catch(()=>{if(hand.active)cameraError('preview')})}
+   camBox.classList.toggle('compactSignal',options.cleanCam);document.body.append(camBox);document.body.classList.remove('setup');hand.last=now;resume();if(video.paused)video.play().catch(()=>{if(hand.active)cameraError('preview')})}
   return
  }
  hand.last=now
@@ -219,14 +226,19 @@ function track(now){
 function sampleVideo(now){
  const interval=localTracker?clamp(lag*1.15,30,80):10
  if(ready&&!busy&&video.readyState>=2&&lastFrame!==video.currentTime&&now-sent>=interval){
-  sent=performance.now();busy=true;lastFrame=video.currentTime
+  frameCalibration=calibrationId;sent=performance.now();busy=true;lastFrame=video.currentTime
   const owner=worker,id=session
   if(localTracker){
    try{incoming(localTracker.detectForVideo(freshFrame(),sent))}
    catch(e){cameraError('tracking',e.message);return}
   }else{
    stall=setTimeout(()=>{if(owner===worker&&session===id)compatibility(id)},9000)
-   createImageBitmap(freshFrame()).then(frame=>{
+   const source=freshFrame()
+   let snapshot
+   if(source===capture&&capture.transferToImageBitmap){
+    try{snapshot=Promise.resolve(capture.transferToImageBitmap())}catch{}
+   }
+   ;(snapshot||createImageBitmap(source)).then(frame=>{
     if(owner!==worker||id!==session){frame.close();return}
     try{owner.postMessage(frame,[frame])}catch(e){frame.close();throw e}
    }).catch(()=>{if(id===session&&owner===worker)compatibility(id)})

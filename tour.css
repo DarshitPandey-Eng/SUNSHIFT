@@ -192,3 +192,14 @@ article{margin-top:2.5vh}
 
 .blind{position:absolute;top:50%;font-size:clamp(14px,2vw,29px);color:#ffc252;text-shadow:0 0 10px #ff6722;background:#1e1008ba;padding:4px 8px;border-radius:6px}
 #blindLeft{left:4%}#blindRight{right:4%}
+#glass{position:absolute;inset:0;width:100%;height:64%;pointer-events:none}
+#corner{position:absolute;left:3%;top:26%;font:bold clamp(11px,1.1vw,16px) monospace;white-space:pre;background:#081428d9;color:#90f9e5;padding:8px 11px;border-left:3px solid;border-radius:4px}
+#corner.slow{color:#ffb667}
+.splits{display:flex;gap:12px;justify-content:center;color:#80efda;font:12px monospace}
+.splits b{display:block;color:white;font-size:17px;margin:4px 0}
+#modes #relay.selected{color:#081124;background:#84f5d7}
+@media(max-height:480px){#corner{top:32%;padding:4px;font-size:10px}}
+body>#cam.compactSignal video,body>#cam.compactSignal canvas,body>#cam.compactSignal #latency,body>#cam.compactSignal #readout{opacity:0;position:absolute;width:1px;height:1px}
+body>#cam.compactSignal{height:auto;aspect-ratio:auto;min-height:24px}
+body>#cam.compactSignal #signal{position:relative;display:block;padding:5px}
+#hud:not(.inside) #feedback{bottom:40%;font-size:clamp(13px,1.65vw,22px)}

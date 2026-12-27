@@ -22,14 +22,14 @@ function measureCapture(now){
   t.fps=Math.round(t.samples*1000/(now-t.t0));t.samples=0;t.t0=now
  }
  t.frameTime=sent;t.wait=false
- t.slow=lag>65?t.slow+1:0
+ t.slow=lag>55?t.slow+1:0
  t.fast=lag<29?t.fast+1:0
- if(t.slow>=5||t.fast>=65){
+ if(t.slow>=4||t.fast>=65){
   t.width=clamp(t.width+(t.slow?-128:128),384,[640,384,768][options.captureMode]||640)
   t.fast=t.slow=0
  }
 }
-const capture=document.createElement('canvas'),captureCtx=capture.getContext('2d',{alpha:false})
+const capture=typeof OffscreenCanvas!=='undefined'&&typeof OffscreenCanvas.prototype.transferToImageBitmap==='function'?new OffscreenCanvas(384,288):document.createElement('canvas'),captureCtx=capture.getContext('2d',{alpha:false})
 function freshFrame(){
  const w=Math.min(telemetry.width,video.videoWidth)
  if(!w||w===video.videoWidth)return video

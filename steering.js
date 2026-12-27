@@ -37,7 +37,7 @@ function steerSample(raw,now,partial=false){
  // Re-centre only inside the dead zone. Deliberate steering stays held.
  if(!partial&&abs(raw)<dead*.63&&abs(hand.axis)<.015)neutral+=raw*.012
  const a=filteredAngle(raw,now)
- const range=single?.61*responseProfile().range/28:options.range*PI/180
+ const range=single?.61*options.range/28:options.range*PI/180
  const linear=clamp((abs(a)-dead)*options.sensitivity*.01/(range-dead),0,1)
  hand.axis=Math.sign(a)*linear*lerp([.78,.96,1][options.precision],1,linear)
  if(abs(hand.axis)>.85){

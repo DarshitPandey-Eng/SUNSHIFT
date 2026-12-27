@@ -7,7 +7,7 @@ function format(t){
  const cs=Math.round(100*t)
  return Math.floor(cs/6000)+':'+(cs%6000/100).toFixed(2).padStart(5,'0')
 }
-const storageKey=()=>trafficMode?(endless?'sunshift5.endless.':'sunshift5.traffic.')+course+'.'+choice+'.'+options.skill:rushMode?'sunshift45.rush.'+course+'.'+choice:'sunshift4.'+(current<0?'free':current)+'.'+course+'.'+choice+'.'+Number(solo)
+const storageKey=()=>trafficMode?(relay?'sunshift6.relay.':endless?'sunshift5.endless.':'sunshift5.traffic.')+course+'.'+choice+'.'+options.skill:rushMode?'sunshift45.rush.'+course+'.'+choice:'sunshift4.'+(current<0?'free':current)+'.'+course+'.'+choice+'.'+Number(solo)
 function record(){
  try{return JSON.parse(localStorage.getItem(storageKey()))||{}}catch{return {}}
 }
@@ -41,12 +41,14 @@ function select(change){
   $('record').textContent='BEST　'+(record().points||0)+' PTS'
  }
  $('endless').classList.toggle('selected',endless)
- $('traffic').classList.toggle('selected',trafficMode&&!endless)
+ $('traffic').classList.toggle('selected',trafficMode&&!endless&&!relay)
+ $('relay').classList.toggle('selected',relay)
  $('conditions').textContent='0'+(course+1)+' / 06　 •　'+route().label+'　 •　'+(endless?'ENDLESS':'4.80 KM')
  if(trafficMode){
   $('detail').textContent=endless?'Three lives. Chain close passes within 5 seconds for up to 5× points.':'3 lives. Dodge traffic and barriers for 4.8 km. Close passes refill boost.'
   $('record').textContent='BEST  '+(record().points||0)+' PTS'
  }
+ if(relay)$('detail').textContent='Start with 44s. Reach 1.6 km for +25s. Clean stages add 4s, close passes add 1s.'
  if(typeof setupControls==='function')setupControls()
  
  $('profile').textContent='LV '+level()+'　★ '+totalStars()
@@ -60,11 +62,12 @@ function select(change){
  }
  place(models[choice],route().garage,0,0,0,0)
 }
+$('relay').onclick=()=>{endless=rushMode=false;relay=trafficMode=solo=true;select(0)}
 $('prev').onclick=()=>select(-1);$('next').onclick=()=>select(1)
-$('endless').onclick=()=>{rushMode=false;endless=trafficMode=solo=true;select(0)}
-$('traffic').onclick=()=>{endless=false;rushMode=false;trafficMode=solo=true;select(0)}
-$('race').onclick=()=>{endless=trafficMode=false;rushMode=solo=false;select(0)};$('trial').onclick=()=>{endless=trafficMode=false;rushMode=false;solo=true;select(0)}
-$('rush').onclick=()=>{endless=trafficMode=false;rushMode=solo=true;select(0)}
+$('endless').onclick=()=>{relay=false;rushMode=false;endless=trafficMode=solo=true;select(0)}
+$('traffic').onclick=()=>{relay=false;endless=false;rushMode=false;trafficMode=solo=true;select(0)}
+$('race').onclick=()=>{relay=false;endless=trafficMode=false;rushMode=solo=false;select(0)};$('trial').onclick=()=>{relay=false;endless=trafficMode=false;rushMode=false;solo=true;select(0)}
+$('rush').onclick=()=>{relay=false;endless=trafficMode=false;rushMode=solo=true;select(0)}
 $('garage').onpointerdown=e=>{if(!e.target.closest('button,select,input')){drag=e.clientX;$('garage').setPointerCapture(e.pointerId)}}
 $('garage').onpointermove=e=>{if(drag!==null){orbit+=(e.clientX-drag)*.009;drag=e.clientX}}
 $('garage').onlostpointercapture=()=>drag=null
@@ -104,10 +107,11 @@ function mix(){
  wind.gain.setTargetAtTime(live?drifting?.2:boosting?.155:(elapsed<kick?.125:0)+speed*speed*.000013+(course===1&&!tunnel(player.s)?.045:0):0,time,.045);shift=gear
 }
 function begin(cam,test=false){
+ tune(choice)
  setLoop(!lab&&endless)
  if(lab){lab.index=lab.cleared=lab.under=lab.over=lab.loss=0;lab.samples=[];lab.handGap=false}
  $('labPanel').hidden=!lab
- $('combo').hidden=true
+ $('combo').hidden=true;acc=0
  $('diag').hidden=!!lab||!options.metrics
  surge=sweep=kick=0;clearTouch();pen.clearRect(0,0,rushLayer.width,rushLayer.height);throttle=0;peak=0;runSettled=false;soundInit();hideCars();stopWheel();trackMarks.count=0;lastSkid=null
  player={id:0,gear:1,rpm:900,shiftTime:0,pitch:0,roll:0,slide:0,pressure:0,s:0,x:0,v:0,lateral:0,yaw:0};elapsed=damage=steering=driftMeters=penalty=0
@@ -118,6 +122,8 @@ function begin(cam,test=false){
  lastMap=-1;if(!lab&&trafficMode)startTraffic()
  $('hud').classList.toggle('traffic',!lab&&trafficMode)
  $('rank').removeAttribute('aria-label')
+ $('timeTitle').textContent=relay&&!lab?'TIME LEFT':'RUN TIME'
+ $('time').style.color=''
  $('rankLabel').textContent=lab?'CLEAN':trafficMode?'LIVES':rushMode?'POINTS':solo?'SECTOR':'POSITION'
  $('touch').hidden=cam&&!options.hybrid||(!matchMedia('(pointer:coarse)').matches&&innerWidth>700)
  if(cam)calibrationStart(test);else resume()
@@ -206,7 +212,8 @@ function hud(){
   const ev=events[current],dynamic={drift:Math.floor(driftMeters)+' m',speed:peak+' km/h',hits:penalty+' hits'}
   $('goal').textContent=ev[4]+(dynamic[ev[2]]?'　•　'+dynamic[ev[2]]:'')
  }
- const next=pack.filter(r=>r.s>player.s).sort((a,b)=>a.s-b.s)[0]
+ let next
+ if(!solo)for(const r of pack)if(r.s>player.s&&(!next||r.s<next.s))next=r
  $('gap').textContent=solo?(oldBest<Infinity?'PB  '+format(oldBest):'FIRST RUN'):next?next.driver.name.toUpperCase()+'  +'+Math.round(next.s-player.s)+' m':'LEADING'
  $('remaining').textContent=Math.max(0,(END-player.s)/1000).toFixed(2)+' KM'
  
@@ -221,12 +228,12 @@ function hud(){
  $('viewLabel').textContent=views[viewIndex]
  const v=player.v,gear=player.gear
  $('rank').textContent=solo?gate+' / 3':rank+' / 6'
- $('time').textContent=format(elapsed);$('km').textContent=Math.round(v*3.6)
+ $('time').textContent=relay&&!lab?format(Math.max(0,flow.deadline-elapsed)):format(elapsed);$('km').textContent=Math.round(v*3.6)
  $('gear').textContent='G'+gear;$('rpm').style.width=Math.min(100,player.rpm/82)+'%'
  $('charge').style.width=energy+'%';$('nitro').textContent=(boosting?'BOOSTING':drifting?'DRIFT +':'BOOST')+'　'+Math.floor(energy)+'%'
  $('progress').firstElementChild.style.width=player.s/END*100+'%'
  $('notice').textContent=count>0?Math.ceil(count):elapsed<.75?'GO!':expiry>elapsed?msg:drifting?'DRIFT':boosting?'BOOST':''
- skillsHud();if(lab)labHud();else if(trafficMode)trafficHud();drawMap();if(!lab)diagnostics()
+ skillsHud();if(lab)labHud();else if(trafficMode)trafficHud();if(viewIndex!==1)drawMap();if(!lab)diagnostics();driverGuide()
 }
 function render(dt,now){
  sky.material.uniforms.clock.value=now*.001
@@ -285,7 +292,7 @@ function render(dt,now){
   }
   if(mode==='run')hud()
  }
- renderGates(now);showMarkers();lighting();atmosphere(now);smokeStep(dt);sky.position.copy(camera.position);renderer.render(scene,camera);cabinRender(now)
+ horizonLight();rainGlass(now);renderGates(now);showMarkers();lighting();atmosphere(now);smokeStep(dt);sky.position.copy(camera.position);renderer.render(scene,camera);cabinRender(now)
 }
 $('drive').onclick=()=>begin(false);$('hands').onclick=()=>begin(true)
 $('pause').onclick=pause
@@ -312,7 +319,7 @@ function frame(now){
  if(mode==='run'){
   adapt(dt)
   acc+=dt
-  while(acc>=stepSize){step(stepSize);acc-=stepSize}
+  while(acc>=stepSize&&mode==='run'){step(stepSize);acc-=stepSize}
  }else acc=0
  skippedDt+=dt
  // The camera worker runs independently of background scene redraws.

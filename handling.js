@@ -68,13 +68,16 @@ function driveTick(p,f,cmd,dt){
  const torque=(p.shiftTime>0?.46:1)*(1-.13*((p.rpm-4900)/4300)**2)
  const launch=type==='AWD'?1+.06*(1-speed):1
  const draft=skills.drafting?1.045:1
- const drive=throttle*f.acc*torque*launch*(1-(p.v/(top*draft))**2)-(1-throttle)*(3+p.v*.075)-grade*9.8
+ // Reserve grip for steering when the driven axle is loaded.
  const load=clamp(abs(steering)*speed+abs(p.lateral)*.025,0,1)
+ const traction=1-load*(front?.15:rear?.09:.045)*(2-route().grip)
+ const drive=throttle*f.acc*torque*launch*traction*(1-(p.v/(top*draft))**2)-(1-throttle)*(1.45+.00092*p.v*p.v+1.7*p.rpm/8000)-grade*9.8
  const brakeForce=(f.braking??30)*route().grip*p.pressure*(1-.17*load*load)
  const before=p.v
  p.slide=lerp(p.slide||0,Number(!!drifting),1-Math.exp(-dt*(drifting?11:6)))
  const rolling=4*p.slide+(abs(p.x)>5.3?Math.min(15,p.v*.38):0)
  p.v=lab?Math.min(30,p.v+dt*15):clamp(p.v+dt*((braking?0:drive+(boosting?20:0))-brakeForce-rolling),0,top+18)
+ if(!lab&&p.v<.18&&(braking||throttle<.01))p.v=0
  const counter=p.lateral*steering<0
  const grip=f.grip*route().grip*(1-p.slide*(rear?.39:.27))*(1-.20*p.pressure-(front?.09:.04)*throttle*load)*(counter&&options.recovery?1+.22*assist:1)
  const slip=clamp(p.v*p.v*k,-50,50)

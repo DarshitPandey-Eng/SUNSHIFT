@@ -40,7 +40,7 @@ const sky=new T.Mesh(new T.SphereGeometry(1350,48,24),new T.ShaderMaterial({
  c+=vec3(.74,.82,1.)*night*step(.992,hash(floor(stars)))*(1.-smoothstep(.06,.34,length(fract(stars)-.5)))*smoothstep(.02,.23,h);
  float r=length(d-normalize(vec3(-.38,.175,-1.)));
  c+=(1.-night)*(vec3(.64,.31,.12)*exp(-r*5.)+vec3(.8,.9,.7)*(1.-smoothstep(.056,.059,r)));
- c+=night*vec3(.8,.89,1.)*(1.-smoothstep(.041,.044,r));
+ c+=smoothstep(.74,1.,night)*vec3(.8,.89,1.)*(1.-smoothstep(.041,.044,r));
  gl_FragColor=vec4(c,1.);}`
 }))
 sky.renderOrder=-2;scene.add(sky)
@@ -53,12 +53,20 @@ for(let s=base;s<=END+650;s++){
 }
 }
 let repeatOffset
+let reserve=null
 function setLoop(value){
  if(looping===value)return
- looping=value;rebuild()
+ const previous={meshes:ground.children.slice(),path:points.slice(),offset:repeatOffset}
+ ground.clear()
+ looping=value
+ if(reserve){
+  for(const obj of reserve.meshes){obj.position.set(0,0,0);ground.add(obj)}
+  points.length=0;points.push(...reserve.path);repeatOffset=reserve.offset
+ }else rebuild()
+ reserve=previous
 }
 function visibleRoad(anchor,menu){
- const far=[510,760,1100][quality]
+ const far=[510,760,1100][quality] * (menu?1:.75+.25*scale)
  for(const chunk of ground.children){
   let delta=chunk.userData.end-anchor
   if(looping){
@@ -80,8 +88,9 @@ function orient(obj,s,l,h=0,slip=0){
 let seed=81
 function random(){seed=(seed*16807)%2147483647;return seed/2147483647}
 let verts=[],cols=[]
+const roadInk=new T.Color()
 function tri(a,b,c,color){
- const co=new T.Color(color)
+ const co=roadInk.setHex(color)
  for(const p of [a,b,c]){verts.push(p.x,p.y,p.z);cols.push(co.r,co.g,co.b)}
 }
 function quad(a,b,c,d,col){tri(a,b,d,col);tri(b,c,d,col)}
@@ -117,6 +126,10 @@ function gantry(s,finish){
  }
 }
 function rebuild(){
+ if(reserve){
+  for(const o of reserve.meshes){o.geometry.dispose();o.material.dispose()}
+  reserve=null
+ }
  while(ground.children.length){const obj=ground.children[ground.children.length-1];ground.remove(obj);obj.geometry.dispose();obj.material.dispose()}
  seed=81;path();repeatOffset=at(END).sub(at(0))
  const r=route(),u=sky.material.uniforms
@@ -190,10 +203,21 @@ function rebuild(){
   const h=90+random()*185,r=h*.92,p=at(s,side*(260+random()*150),-79)
   cone(p,r,h,8,course===0?0xb67565:0x526681);if(course===2)cone(p.clone().add(new V(0,.71*h,0)),r*.30,h*.30,8,0xfff4ea)
  }
+ if(s%24===0&&abs(bend(s))>.006)curveBoard(s)
  if(s===0||s===END||s===1600||s===3200)gantry(s,s===END)
  if((s+(looping?4:0))%200===0)flush(s+4)
 }
 if(verts.length)flush(END+300)
+}
+function curveBoard(s){
+ const d=Math.sign(bend(s)),x=-d*6.94
+ const point=(a,b)=>at(s,x+a*d,b)
+ const tile=(a,b,c,d,color)=>quad(point(...a),point(...b),point(...c),point(...d),color)
+ tile([-.53,.82],[.53,.82],[.53,1.87],[-.53,1.87],0x111728)
+ for(const sign of [-1,1]){
+  const q=(a,b)=>at(s-.03,x+a*d,1.34+b*sign)
+  quad(q(.4,0),q(.05,0),q(-.38,.43),q(-.03,.43),0xffc633)
+ }
 }
 const lake=new T.Mesh(new T.PlaneGeometry(9000,9000),new T.MeshBasicMaterial({color:0x3298ae}));lake.rotation.x=-PI/2;lake.position.set(0,-18,-2200);scene.add(lake)
 

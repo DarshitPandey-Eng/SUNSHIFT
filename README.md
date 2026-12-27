@@ -1,8 +1,16 @@
-# Sunshift Racing 5.4 · Apex
+# Sunshift Racing 6.0 · Afterglow
 
 **Turn your hands into a steering wheel.**
 
 Sunshift is a 3D arcade racer that runs in your browser. Hold your hands up to a webcam and tilt them to steer. You can also race with a keyboard or touch controls without granting camera access.
+
+## New in Afterglow
+
+**Relay** gives you 44 seconds to reach the first checkpoint. Cross the 1.6 km and 3.2 km checkpoints to add 25 seconds each. A clean stage adds another four seconds at these checkpoints. A close pass adds one second. Finish with time left for 100 points per second. Three contacts end the run. Stage splits appear on the results screen.
+
+**Driving and speed** includes corner calls and changing light. An amber LIFT suggests easing off before a bend. Watch the daytime routes change towards dusk. In Endless the light returns as each loop finishes. Choose Neon District in cockpit view for the wet windscreen. Pick Balanced or High graphics and enable speed effects for wipers.
+
+**AI Wheel** can hide the live preview while racing. The camera remains active for steering and the signal indicator stays visible. Select Zero to recalibrate. Quick turns uses a smaller tracking image. If tracking drops frequently, compare it with Adaptive in the steering lab.
 
 ## Your first race
 
@@ -10,6 +18,7 @@ For a first drive, choose the Apex GT and Pacific Coast. Select **AI wheel** for
 
 | Mode | Goal |
 | --- | --- |
+| Relay | Reach the finish before the clock runs out. |
 | Endless | Three lives and continuous traffic on a looping road. Survive as far as possible. |
 | Traffic | Dodge moving cars for 4.8 km with three lives. |
 | World Tour | Clear 12 events, earn up to 36 stars and unlock three more cars. |
@@ -134,7 +143,7 @@ Each course is 4.8 km long. Earn one star to advance to the next World Tour roun
 
 Open **LV** to see your daily course, personal stats and 12 achievements. Progress, preferences and best runs are stored in the current browser and are specific to the site address. Clearing site data removes them.
 
-## Camera troubleshooting in 5.4
+## Camera troubleshooting in 6.0
 
 Open the game directly in a current Chrome or Edge tab on HTTPS or localhost. Select AI Wheel. Allow camera access. The preview should appear before local hand tracking finishes loading. Keep the tab visible while it loads. A progress label shows the compressed model download. Compatibility mode runs detection on the main thread at a lower rate if the worker fails.
 

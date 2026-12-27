@@ -24,7 +24,7 @@ lightBrush.fillStyle=gradient;lightBrush.fillRect(0,0,128,128)
 const headlights=part(scene,new T.PlaneGeometry(8,21),new T.MeshBasicMaterial({map:new T.CanvasTexture(beamTex),transparent:true,opacity:.32,color:0xbddfff,blending:T.AdditiveBlending,depthWrite:false}),0,0,0)
 function atmosphere(now){
  const race=mode==='run',p=player,live=race&&!tunnel(p.s)
- headlights.visible=race&&(course===1||course===5||tunnel(p.s))&&quality>0
+ headlights.visible=race&&(course===1||course===5||twilight>.48||tunnel(p.s))&&quality>0
  if(headlights.visible){
   orient(headlights,p.s+10,p.x*.88,.22);headlights.rotateX(-PI/2)
  }
