@@ -24,7 +24,7 @@ lightBrush.fillStyle=gradient;lightBrush.fillRect(0,0,128,128)
 const headlights=part(scene,new T.PlaneGeometry(8,21),new T.MeshBasicMaterial({map:new T.CanvasTexture(beamTex),transparent:true,opacity:.32,color:0xbddfff,blending:T.AdditiveBlending,depthWrite:false}),0,0,0)
 function atmosphere(now){
  const race=mode==='run',p=player,live=race&&!tunnel(p.s)
- headlights.visible=race&&(course===1||course===5||twilight>.48||tunnel(p.s))&&quality>0
+ headlights.visible=race&&(isNight()||twilight>.48||tunnel(p.s))&&quality>0
  if(headlights.visible){
   orient(headlights,p.s+10,p.x*.88,.22);headlights.rotateX(-PI/2)
  }
@@ -37,9 +37,9 @@ function atmosphere(now){
   lastSkid={s:p.s,x:l}
  }else lastSkid=null
  trackMarks.visible=race
- const wet=course===1
+ const wet=isRain()
  snow.material.color.setHex(course===4?0xff95c5:course===5?0xffad50:0xffffff)
- const show=course!==0&&course!==3&&(live||mode==='menu')
+ const show=(wet||[2,4,5,8,10].includes(course))&&(live||mode==='menu')
  snow.visible=show&&!wet;rain.visible=show&&wet
  if(!show)return
  const t=now*.001,n=[160,450,1000][quality]
@@ -66,7 +66,7 @@ for(let i=0;i<7;i++){
  puddles.push(glow);scene.add(glow)
 }
 function lighting(){
- const high=quality===2
+ const high=quality===2&&scale>.76
  sun.castShadow=renderer.shadowMap.enabled=high
  const racing=mode==='run',anchor=racing?player.s:route().garage
  sun.target.position.copy(at(anchor,0))

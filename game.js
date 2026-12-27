@@ -7,7 +7,8 @@ function format(t){
  const cs=Math.round(100*t)
  return Math.floor(cs/6000)+':'+(cs%6000/100).toFixed(2).padStart(5,'0')
 }
-const storageKey=()=>trafficMode?(relay?'sunshift6.relay.':endless?'sunshift5.endless.':'sunshift5.traffic.')+course+'.'+choice+'.'+options.skill:rushMode?'sunshift45.rush.'+course+'.'+choice:'sunshift4.'+(current<0?'free':current)+'.'+course+'.'+choice+'.'+Number(solo)
+const storageKey=()=>(technical?'velocity.tech.':'')+baseKey()
+const baseKey=()=>trafficMode?(relay?'sunshift6.relay.':endless?'sunshift5.endless.':'sunshift5.traffic.')+course+'.'+choice+'.'+options.skill:rushMode?'sunshift45.rush.'+course+'.'+choice:'sunshift4.'+(current<0?'free':current)+'.'+course+'.'+choice+'.'+Number(solo)
 function record(){
  try{return JSON.parse(localStorage.getItem(storageKey()))||{}}catch{return {}}
 }
@@ -43,7 +44,7 @@ function select(change){
  $('endless').classList.toggle('selected',endless)
  $('traffic').classList.toggle('selected',trafficMode&&!endless&&!relay)
  $('relay').classList.toggle('selected',relay)
- $('conditions').textContent='0'+(course+1)+' / 06　 •　'+route().label+'　 •　'+(endless?'ENDLESS':'4.80 KM')
+ $('conditions').textContent=String(course+1).padStart(2,'0')+' / 12　 •　'+(technical?'TECHNICAL':route().label)+'　 •　'+(endless?'ENDLESS':'4.80 KM')
  if(trafficMode){
   $('detail').textContent=endless?'Three lives. Chain close passes within 5 seconds for up to 5× points.':'3 lives. Dodge traffic and barriers for 4.8 km. Close passes refill boost.'
   $('record').textContent='BEST  '+(record().points||0)+' PTS'
@@ -71,7 +72,7 @@ $('rush').onclick=()=>{relay=false;endless=trafficMode=false;rushMode=solo=true;
 $('garage').onpointerdown=e=>{if(!e.target.closest('button,select,input')){drag=e.clientX;$('garage').setPointerCapture(e.pointerId)}}
 $('garage').onpointermove=e=>{if(drag!==null){orbit+=(e.clientX-drag)*.009;drag=e.clientX}}
 $('garage').onlostpointercapture=()=>drag=null
-$('help').onclick=()=>modal('help','QUICK GUIDE','Driving guide','<b>Hold W, ↑ or GAS to accelerate.</b> Release to coast. Select Auto in the garage for automatic throttle. Steer with A / D or arrows. Hold S or ↓ to brake. Use Space while turning to drift and B to boost. Follow a rival closely to charge boost. Endless repeats the course with changing traffic until your third hit. Chain close passes within five seconds for up to 5× bonus points. In Traffic, survive 4.8 km with three lives. Each new car or barrier hit costs a life. In Gate Rush, aim your car centre between the posts. Gold gives 350 points, cyan gives 150 and boost. Drift or boost through a gate for a bonus.<p>C cycles through chase, cockpit, bonnet and far chase. Number keys 1–4 select a view. Z looks behind while held.  Esc pauses, R restarts and M toggles sound. On touchscreens slide between arrows for fine control. Hold Shift for boost. Standard gamepad uses the left stick, triggers, A for boost and X for drift. Tap the car name to see the full garage.</p><b>AI wheel</b> uses your camera locally. '+instructions()+' Select Try gestures for untimed practice. Camera auto drift is optional in Driver assists.','Got it',garage,'Drive now',()=>begin(false))
+$('help').onclick=()=>modal('help','QUICK GUIDE','Driving guide','<b>Hold W, ↑ or GAS to accelerate.</b> Release to coast. Select Auto in the garage for automatic throttle. Steer with A / D or arrows. Hold S or ↓ to brake. Use Space while turning to drift and B to boost. Follow a rival closely to charge boost. Endless repeats the course with changing traffic until your third hit. Chain close passes within five seconds for up to 5× bonus points. In Traffic, survive 4.8 km with three lives. Each new car or barrier hit costs a life. In Gate Rush, aim your car centre between the posts. Gold gives 350 points, cyan gives 150 and boost. Drift or boost through a gate for a bonus.<p>C cycles through chase, cockpit, bonnet and far chase. Number keys 1–4 select a view. Z looks behind while held. Select Manual in Transmission and cockpit to shift down with Q and up with E. On touchscreens use − and +.  Esc pauses, R restarts and M toggles sound. On touchscreens slide between arrows for fine control. Hold Shift for boost. Standard gamepad uses the left stick, triggers, A for boost and X for drift. Tap the car name to see the full garage.</p><b>AI wheel</b> uses your camera locally. '+instructions()+' Select Try gestures for untimed practice. Camera auto drift is optional in Driver assists.','Got it',garage,'Drive now',()=>begin(false))
 let audio,master,motor,second,engine,wind,shift=0
 function soundInit(){
  if(audio){audio.resume();return}
@@ -88,7 +89,7 @@ function soundInit(){
   for(let i=0;i<samples.length;i++)samples[i]=Math.random()*2-1
   const noise=audio.createBufferSource(),band=audio.createBiquadFilter()
   noise.buffer=buf;noise.loop=true;band.type='bandpass';band.frequency.value=1100
-  wind=audio.createGain();wind.gain.value=0;noise.connect(band).connect(wind).connect(master);noise.start()
+  wind=audio.createGain();wind.gain.value=0;noise.connect(band).connect(wind).connect(master);noise.start();soundLayers=motionAudio(noise,filter)
  }catch{muted=true}
 }
 function beep(hz,duration=.16,end=hz){
@@ -99,7 +100,8 @@ function beep(hz,duration=.16,end=hz){
 }
 function mix(){
  if(!master)return
- const time=audio.currentTime,live=mode==='run',speed=player?.v||0,gear=player?.gear||1,pitch=(fleet[choice].tone||1)*(30+(player?.rpm||900)*.018)
+ const time=audio.currentTime,live=mode==='run',speed=player?.v||0,gear=player?.gear||1,pitch=(fleet[choice].tone||[1,1.18,.79,1.09,1.27,1.32][choice]||1)*(30+(player?.rpm||900)*.018)
+ soundLayers?.(time,live,speed,gear)
  engine.echo.gain.setTargetAtTime(live&&tunnel(player.s)?.36:0,time,.08)
  master.gain.setTargetAtTime(muted?0:.67,time,.025)
  motor.frequency.setTargetAtTime(pitch,time,.056);second.frequency.setTargetAtTime(pitch*2.02,time,.05)
@@ -152,7 +154,7 @@ function finish(){
  const reward=award(pb)
  if(reward)showResults(reward,saved,pb,cam)
 }
-function hit(){if(rushMode)skills.chain=0;damage=.52;penalty++;beep(110,.28,28);notify('CONTACT',.55)}
+function hit(){player.scars=Math.min(3,(player.scars||0)+1);if(rushMode)skills.chain=0;damage=.52;penalty++;beep(110,.28,28);notify('CONTACT',.55)}
 function step(dt){
  if(mode!=='run')return
  if(count>0){
@@ -229,7 +231,7 @@ function hud(){
  const v=player.v,gear=player.gear
  $('rank').textContent=solo?gate+' / 3':rank+' / 6'
  $('time').textContent=relay&&!lab?format(Math.max(0,flow.deadline-elapsed)):format(elapsed);$('km').textContent=Math.round(v*3.6)
- $('gear').textContent='G'+gear;$('rpm').style.width=Math.min(100,player.rpm/82)+'%'
+ $('gear').textContent=(options.stick?'M':'G')+gear;$('rpm').style.width=Math.min(100,player.rpm/82)+'%'
  $('charge').style.width=energy+'%';$('nitro').textContent=(boosting?'BOOSTING':drifting?'DRIFT +':'BOOST')+'　'+Math.floor(energy)+'%'
  $('progress').firstElementChild.style.width=player.s/END*100+'%'
  $('notice').textContent=count>0?Math.ceil(count):elapsed<.75?'GO!':expiry>elapsed?msg:drifting?'DRIFT':boosting?'BOOST':''
@@ -237,6 +239,7 @@ function hud(){
 }
 function render(dt,now){
  sky.material.uniforms.clock.value=now*.001
+ farShell.count=0
  const menuView=['menu','help','settings','tour','driver'].includes(mode)
  visibleRoad(menuView?route().garage:player.s,menuView)
  if(menuView){
@@ -256,9 +259,13 @@ function render(dt,now){
   for(let r of pack){
    const inChaseCamera=!hood&&!keys.KeyZ&&r.s<p.s-3&&abs(r.x-p.x)<1.55
    if(inChaseCamera||r.finished||r.s<p.s-(viewIndex===1||keys.KeyZ?105:13)||r.s>p.s+450){r.car.group.visible=false;continue}
+   if(r.s-p.s>[92,155,245][quality]&&farShell.count<120&&!r.dir&&!r.boost){
+    proxyCar(r);r.car.group.visible=false;continue
+   }
    place(r.car,r.s,r.x,r.yaw,r.v,dt,0,r.boost)
    if(trafficMode)turnSignals(r)
   }
+  if(farShell.count){farShell.instanceMatrix.needsUpdate=true;farShell.instanceColor.needsUpdate=true}
   ghostCar.group.visible=false
   let f=elapsed*12,i=Math.floor(f)
   if(solo&&ghost[i+1]){
@@ -272,13 +279,13 @@ function render(dt,now){
   const distance=hood?(cockpit?-.12:1.05):(far?-11.2:innerWidth<650?-8.5:-7.3)+intensity*(velocity*.62+surge*.42)
   const shake=intensity*(damage*.055*sin(now*.113)+surge*.008*sin(now*.065))
   const seat=cockpit?-.32:0
-  const heightEye=cockpit?(choice===9?1.46:choice===8?1.03:1.19):1.08
+  const heightEye=cockpit?(choice===9?1.46:choice===8?1.03:1.19)+options.seatHeight*.01+intensity*(p.heave||0):1.08
   const gaze=hood?25:far?20:14
   const lead=clamp(p.yaw,-.26,.26)*(hood?6:2)+steering*.55
   camera.position.copy(at(p.s+distance,p.x*(hood?1:.94)+seat+shake,hood?heightEye:far?4.65:3.06-intensity*(velocity*.34+surge*.13)))
   camera.lookAt(at(p.s+gaze,p.x*(hood?.98:.84)+seat+lead,hood?heightEye-.92+intensity*p.pitch*7:far?.89:.76))
   camera.rotateZ(bank(p.s)*.5-intensity*(p.roll*.48+steering*.009))
-  const target=(cockpit?68:hood?76:far?62:64)+intensity*(velocity*velocity*(hood?6:12)+surge*(hood?3:7)-3)+(innerWidth<650?9:0)
+  const target=(cockpit?options.cabinFov:hood?76:far?62:64)+intensity*(velocity*velocity*(hood?6:12)+surge*(hood?3:7)-3)+(innerWidth<650?9:0)
   camera.fov=lerp(camera.fov,target,count>2?1:1-Math.exp(-7*dt))
   camera.updateProjectionMatrix()
   if(mode==='run'&&count>1.25&&elapsed===0&&!hood){
@@ -292,7 +299,7 @@ function render(dt,now){
   }
   if(mode==='run')hud()
  }
- horizonLight();rainGlass(now);renderGates(now);showMarkers();lighting();atmosphere(now);smokeStep(dt);sky.position.copy(camera.position);renderer.render(scene,camera);cabinRender(now)
+ horizonLight();worldMotion();airTraffic();rainGlass(now);renderGates(now);showMarkers();lighting();atmosphere(now);smokeStep(dt);sky.position.copy(camera.position);renderer.render(scene,camera);cabinRender(now)
 }
 $('drive').onclick=()=>begin(false);$('hands').onclick=()=>begin(true)
 $('pause').onclick=pause
@@ -304,6 +311,7 @@ onkeydown=e=>{
  keys[e.code]=true;if(e.repeat)return
  if(e.code==='Escape'){if(mode==='paused')$('primary').click();else pause()}
  if(/^Digit[1-4]$/.test(e.code))setView(Number(e.code.slice(-1))-1)
+ if(e.code==='KeyQ'||e.code==='KeyE')changeGear(e.code==='KeyQ'?-1:1)
  if(e.code==='KeyC')$('view').click()
  if(e.code==='KeyM')$('mute').click()
  if(e.code==='KeyR')begin(hand.active)
@@ -323,11 +331,11 @@ function frame(now){
  }else acc=0
  skippedDt+=dt
  // The camera worker runs independently of background scene redraws.
- const interval=mode==='run'?0:mode==='menu'?(drag!==null?0:32):mode==='align'?120:220
+ const interval=mode==='run'?(options.eco?32:0):mode==='menu'?(drag!==null?0:32):mode==='align'?120:220
  if(mode!==renderedMode||now-renderedAt>=interval){
   render(Math.min(.15,skippedDt),now);mix()
   renderedAt=now;renderedMode=mode;skippedDt=0
  }
  requestAnimationFrame(frame)
 }
-choice=Number.isInteger(profile.choice)&&profile.choice>=0&&profile.choice<fleet.length?profile.choice:0;garage();requestAnimationFrame(frame)
+choice=Number.isInteger(profile.choice)&&profile.choice>=0&&profile.choice<fleet.length?profile.choice:0;garage();window.addEventListener('DOMContentLoaded',()=>requestAnimationFrame(frame),{once:true})

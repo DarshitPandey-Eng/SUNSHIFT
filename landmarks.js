@@ -31,6 +31,25 @@ function landmarks(s){
   }
  }
  if(bridge(s))return
+ if(course===8&&s%640===192){
+  block(25,-1,0,12,36,26,0x737c91)
+  for(let j=-3;j<=3;j++){
+   beam(pt(18,31,j*1.7),pt(13,.2,j*1.8),1.6,j%2?0x75d7fd:0xcff6ff)
+   block(13,.14,j*1.8,4,1.4,2.4,0xe6fcff)
+  }
+ }
+ if(course===11&&s%32===0){
+  const n=(s/32)%4,h=5+n*2,x=19+n*2
+  block(x,-1,0,9,h+1,12,[0xffbd70,0xf08062,0xffe1ab,0xf1aaba][abs(n)])
+  block(x,h,0,10,.8,13,0x9b4129)
+  for(let z of [-4,0,4])for(let y=1;y<h-1;y+=2.7)block(x-4.55,y,z,.22,1.6,1.2,0x20585a)
+  if(s%96===0)palm(s,-8.7,7)
+ }
+ if(course===6&&s%320===0){
+  block(0,7,0,60,1.7,11,0x696f7b)
+  for(const n of [-10,10])block(n,-2,0,2,10,8,0x777b82)
+ }
+ if(course===10&&s%1200>=500&&s%1200<800)block(0,.019,0,12,.004,7.8,0x577597)
  if(course===0){
   if(s%480===144){
    const p=pt(-43,-origin.y-19)

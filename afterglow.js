@@ -25,7 +25,7 @@ function relayReport(){
 const duskSky=new T.Color(0x282053),duskFog=new T.Color(0xed808d)
 let lightStep=-1,lightCourse=-1,twilight=0
 function horizonLight(){
- const day=course!==1&&course!==5
+ const day=!isNight()
  const x=mode==='run'&&options.cycle&&day&&!lab?player.s/END:0
  const factor=endless?(.5-.5*cos(x*PI*2)):clamp(x*1.36-.18,0,1)
  const level=Math.round(factor*120)
@@ -36,8 +36,8 @@ function horizonLight(){
  u.haze.value.setHex(r.haze).lerp(duskFog,twilight)
  u.night.value=day?.68*twilight:1
  scene.fog.color.copy(u.haze.value)
- sun.intensity=course===1?.52:.86-.40*twilight
- ambient.intensity=course===1?.74:.96-.21*twilight
+ sun.intensity=isNight()?.52:.86-.40*twilight
+ ambient.intensity=isNight()?.74:.96-.21*twilight
 }
 const corner=document.createElement('div')
 corner.id='corner';corner.hidden=true;$('hud').append(corner)
@@ -66,7 +66,7 @@ $('hud').prepend(glass)
 const glassDrops=Array.from({length:180},(_,i)=>({x:i*193%800,y:i*113%320,t:i*.618%1,r:.6+i%5*.26}))
 let lastGlass=-1
 function rainGlass(now){
- const wet=course===1&&viewIndex===1&&!keys.KeyZ&&quality>0&&options.motion&&mode==='run'
+ const wet=isRain()&&viewIndex===1&&!keys.KeyZ&&quality>0&&options.motion&&mode==='run'
  glass.hidden=!wet
  if(!wet||now-lastGlass<42)return
  lastGlass=now

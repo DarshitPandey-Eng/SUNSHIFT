@@ -45,12 +45,33 @@ function makeInterior(){
  hub(.36,.01,metal);hub(.33,.062,leather);hub(.184,.1,dark)
  for(let i=-1;i<=1;i++)box(wheel,trim,i*.057,0,.14,.035,.124,.018).rotation.z=-.37
  // Live mirrored rear view. Only refresh the small target at a fixed cadence.
+ const gloves=[]
+ const knuckle=new T.SphereGeometry(1,10,8)
+ for(const side of [-1,1]){
+  const g=new T.Group();wheel.add(g);gloves.push(g)
+  g.position.set(.79*side,.445,.085);g.rotation.z=side*.51
+  const pad=(x,y,z,w,h,d,m)=>{
+   const piece=part(g,knuckle,m,x*side,y,z);piece.scale.set(w,h,d);return piece
+  }
+  pad(.035,-.04,.02,.163,.235,.126,leather)
+  for(let i=0;i<4;i++)pad(-.032,.118-i*.065,.062,.121,.041,.076,i===0?metal:leather)
+  pad(-.122,-.04,.13,.064,.139,.066,leather).rotation.z=-side*.36
+  pad(.055,-.065,.133,.079,.073,.015,trim)
+  pad(.116,-.31,-.015,.166,.26,.092,leather).rotation.z=side*.32
+  box(g,trim,.094*side,-.225,.081,.24,.028,.032).rotation.z=side*.23
+ }
  const skippedChunks=[]
  const rear=new T.PerspectiveCamera(32,4,.14,150)
  const target=new T.WebGLRenderTarget(384,96,{minFilter:T.LinearFilter,magFilter:T.LinearFilter})
  const mirror=part(base,new T.PlaneGeometry(1,1),new T.MeshBasicMaterial({map:target.texture}),0,0,-.955)
  const uv=mirror.geometry.attributes.uv
  for(let i=0;i<uv.count;i++)uv.setX(i,1-uv.getX(i))
+ const sides=[-1,1].map(side=>{
+  const pane=part(base,new T.PlaneGeometry(1,1),mirror.material,0,0,-.96)
+  const uv=pane.geometry.attributes.uv
+  for(let i=0;i<uv.count;i++)uv.setXY(i,(side<0?1:.34)-uv.getX(i)*.34,.17+.65*uv.getY(i))
+  return pane
+ })
  const surface=(w,h,depth)=>{
   const canvas=document.createElement('canvas');canvas.width=w;canvas.height=h
   const tex=new T.CanvasTexture(canvas);tex.minFilter=T.LinearFilter;tex.generateMipmaps=false
@@ -72,10 +93,12 @@ function makeInterior(){
  let last='',lastRear=-Infinity,lastDash=-Infinity,accent,wx,wy,wr,compact
  function buildFrame(aspect){
   const c=frame.c,W=1600,H=900
-  const night=course===1||course===5
+  const night=isNight()
   const paint='#'+build(choice).paint.toString(16).padStart(6,'0')
   accent=boosting?'#64eaff':route().color
   trim.color.set(accent)
+  const cabinColor=['#242638','#232933','#422427','#4a302b','#283743','#151c24','#412127','#243341','#172731','#403329','#333443','#253831'][choice]
+  leather.color.set(cabinColor)
   const truck=choice===9,open=choice===11
   compact=aspect<1.28
   wx=compact?.5:.387;wy=compact?.918:.947
@@ -96,7 +119,7 @@ function makeInterior(){
    c.restore()
   }
   if(bonnet)return
-  const dash=night?'#1a2131':'#373e49'
+  const dash=cabinColor
   // Roof, rubber seals, sloping A-pillars and door caps.
   if(!open)poly(c,grad(c,0,64,'#080b11','#252932'),0,0,W,0,W,84,1310,42,780,29,290,42,0,84)
   for(let side=0;side<2;side++){
@@ -123,6 +146,18 @@ function makeInterior(){
    const cw=clamp(420/aspect,192,324)
    poly(c,'#0a0d14',X-cw-64,765,X-cw-12,623,X-cw*.73,588,X+cw*.73,588,X+cw+12,623,X+cw+64,765)
    poly(c,'#596170',X-cw-18,633,X-cw*.73,586,X+cw*.73,586,X+cw+18,633,X+cw*.7,593,X-cw*.7,593)
+  }
+  if(!compact){
+   for(const [i,side] of [-1,1].entries()){
+    const x=800+side*678
+    drawBox(c,x-105,465,210,98,20,paint)
+    drawBox(c,x-99,471,198,87,14,'#071221')
+    sides[i].position.set(side*678/W*aspect*.96,(.5-514/H)*.96,-.96)
+    sides[i].scale.set(180/W*aspect*.96,74/H*.96,1)
+   }
+   const shine=c.createLinearGradient(0,510,0,580)
+   shine.addColorStop(0,'#ffffff00');shine.addColorStop(1,'#ffffff15')
+   poly(c,shine,267,565,475,521,1234,552,1310,577)
   }
   const mw=Math.min(395,1800*.32/aspect),mh=mw*aspect*900/6400
   const mx=compact?800:932
@@ -153,19 +188,26 @@ function makeInterior(){
   c.clearRect(0,0,1000,205)
   drawBox(c,0,0,534,198,24,'#485462');drawBox(c,5,5,524,188,20,'#070e17')
   const rpm=p.rpm||900
+  if([1,4,5,7,8,10].includes(choice)){
+   for(let j=0;j<13;j++)drawBox(c,44+j*35,13,30,8,2,j<rpm/630?(j>10?'#ff5543':accent):'#29364a')
+   text(c,Math.round(rpm/100)*100,105,107,36);text(c,'RPM',105,135,18,accent)
+   text(c,Math.round(energy)+'%',426,107,35);text(c,'BOOST',426,135,18,accent)
+  }else{
   dial(c,104,rpm/8200,'RPM',Math.round(rpm/100)*100)
   dial(c,430,energy/100,'BOOST',Math.floor(energy)+'%')
-  text(c,'D'+(p.gear||1),267,49,30,accent)
+  }
+  text(c,(options.stick&&!lab?'M':'D')+(p.gear||1),267,49,30,accent)
   text(c,Math.round(p.v*3.6),267,120,73)
   text(c,'KM/H',267,144,16,'#aab8c9')
   drawBox(c,191,160,152,7,3,'#243544')
   drawBox(c,191,160,152*(braking?p.pressure:throttle),7,3,braking?'#ff6841':'#68efac')
+  if(p.lock>.05||p.spin>.06||p.scars)text(c,p.lock>.05?'LOCK':p.spin>.06?'SLIP':'HIT ×'+p.scars,421,174,17,'#ffad70')
   if(compact)return
-  drawBox(c,582,19,416,184,15,'#4d5661');drawBox(c,587,24,406,174,12,'#091220')
-  text(c,fleet[choice].name.toUpperCase(),613,64,23,accent,'left')
-  text(c,route().name,613,93,18,'#d5ddea','left')
-  text(c,(p.s/1000+(flow&&endless&&!lab?flow.laps*4.8:0)).toFixed(2)+' KM',613,142,22,'#fff','left')
-  text(c,drives[choice]+'   /   '+(drifting?'SLIDE':boosting?'BOOST':'DRIVE'),613,171,14,'#aebbc6','left')
+  drawBox(c,617,19,381,184,15,'#4d5661');drawBox(c,622,24,371,174,12,'#091220')
+  text(c,fleet[choice].name.toUpperCase(),640,64,20,accent,'left')
+  text(c,route().name,640,93,16,'#d5ddea','left')
+  text(c,(p.s/1000+(flow&&endless&&!lab?flow.laps*4.8:0)).toFixed(2)+' KM',640,142,19,'#fff','left')
+  text(c,drives[choice]+'   /   '+(drifting?'SLIDE':boosting?'BOOST':'DRIVE'),640,171,13,'#aebbc6','left')
   c.save();c.beginPath();c.rect(810,28,177,165);c.clip()
   for(let j=0;j<7;j++){drawBox(c,810,29+27*j,176,1,0,'#22303f');drawBox(c,810+j*28,29,1,170,0,'#22303f')}
   c.beginPath();let dx=0
@@ -188,6 +230,9 @@ function makeInterior(){
   lens.aspect=a;lens.updateProjectionMatrix()
   const cab=viewIndex===1
   mirror.visible=wheel.visible=display.mesh.visible=cab
+  for(const m of sides)m.visible=cab&&!compact
+  for(const g of gloves)g.visible=options.gloves
+  gloves[1].position.y=.445-.15*sin(PI*clamp(p.shiftTime/.13,0,1))
   if(cab){
    const d=.63,r=wr*d
    wheel.position.set((wx-.5)*a*d,(.5-wy)*d,-d)

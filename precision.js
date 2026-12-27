@@ -12,11 +12,19 @@ function useProfile(i){
 }
 let telemetry
 function resetCapture(){
- telemetry={samples:0,t0:performance.now(),fps:0,width:options.captureMode===1?384:options.captureMode===2?768:640,slow:0,fast:0,frameTime:0,wait:false,ms:0,latest:0}
+ telemetry={history:[],samples:0,t0:performance.now(),fps:0,width:options.captureMode===1?384:options.captureMode===2?768:640,slow:0,fast:0,frameTime:0,wait:false,ms:0,latest:0}
 }
 function measureCapture(now){
  const t=telemetry
  if(!t)return
+ if(lag>0&&lag<400){
+  t.history.push(lag);if(t.history.length>36)t.history.shift()
+  if(t.history.length>=12&&t.samples%10===0){
+   const sorted=t.history.slice().sort((a,b)=>a-b)
+   t.p90=Math.round(sorted[Math.floor(.9*sorted.length)])
+   t.advice=t.p90>68?'Quick turns':t.p90<29?'Extra detail':'Adaptive'
+  }
+ }
  t.samples++
  if(now-t.t0>=800){
   t.fps=Math.round(t.samples*1000/(now-t.t0));t.samples=0;t.t0=now

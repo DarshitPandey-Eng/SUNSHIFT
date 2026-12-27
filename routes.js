@@ -5,7 +5,15 @@ const routes=[
  {name:'Red Canyon',label:'DESERT SUN',color:'#ffba61',accent:0xf14319,grip:.96,sky:0x299ed0,haze:0xffca87,fog:.0027,sun:0xffdea0,water:0xc65425,road:0x473b43,garage:427},
  {name:'Sakura Pass',label:'PETAL FALL',color:'#ffabc9',accent:0xf74783,grip:.94,sky:0x86acd9,haze:0xffd4df,fog:.0038,sun:0xffdbed,water:0x7699b7,road:0x443947,garage:361},
  {name:'Ember Rift',label:'VOLCANIC NIGHT',color:'#ff925d',accent:0xff621e,grip:.89,sky:0x140a32,haze:0xb73738,fog:.0045,sun:0xff8366,water:0xff3600,road:0x252034,garage:190}
-]
+,...[
+ ['Mumbai Expressway','MONSOON','#67e1ce',0x35e8cb,.84,0x486e89,0xb6c9c8,.0047,0x264954,0x293139,144],
+ ['Tokyo Midnight','ELEVATED RAIL','#fa87e5',0xff4a98,.96,0x030628,0x593b92,.0037,0x241753,0x171838,233],
+ ['Swiss Alps','GLACIER CLIMB','#89dcff',0xd83a31,.81,0x2670b2,0xdfeefa,.003,0x5098ca,0x484351,290],
+ ['Dubai Skyline','DUST FRONT','#ffd584',0xffac42,.97,0x4491b0,0xffc790,.0025,0x357698,0x403945,152],
+ ['Nordic Aurora','BLACK ICE','#68ffd0',0x54e5ff,.72,0x060f2b,0x315975,.0036,0x133148,0x243448,119],
+ ['Italian Riviera','CLIFF ROAD','#ffad80',0xff754e,.99,0x268bdb,0xffdeb2,.002,0x088eac,0x564b50,200]
+].map(([name,label,color,accent,grip,sky,haze,fog,water,road,garage])=>({name,label,color,accent,grip,sky,haze,fog,water,road,garage,sun:0xffebc8}))]
+let technical=false
 let course=0,quality=1
 const route=()=>routes[course]
 let looping=false
@@ -16,8 +24,19 @@ function loopValue(s,raw,rise){
  return lap*rise+(t===0?raw(x):lerp(raw(x),raw(x-4800)+rise,t*t*(3-2*t)))
 }
 function heading(s){return loopValue(s,roadAngle,0)}
-function height(s){return loopValue(s,roadHeight,course===2?76.8:course===4?57.6:0)}
+function height(s){return loopValue(s,roadHeight,course===8?100.8:course===2?76.8:course===4?57.6:0)}
 function roadAngle(s){
+ if(!technical)return mainAngle(s)
+ const phase=course*.64
+ return mainAngle(s)*.76+.26*sin(s/47+phase)+.21*Math.tanh(1.55*sin(s/74-phase))
+}
+function mainAngle(s){
+ if(course===6)return .44*sin(s/250)+.16*sin(s/62)
+ if(course===7)return .62*sin(s/159)+.22*sin(s/60)
+ if(course===8)return .94*Math.tanh(1.65*sin(s/132))+.28*sin(s/45)
+ if(course===9)return .31*sin(s/280)+.23*sin(s/111)
+ if(course===10)return .46*sin(s/193)+.26*sin(s/82)
+ if(course===11)return .65*sin(s/123)+.27*sin(s/53)+.11*sin(s/29)
  if(course===3)return .59*sin(s/210)+.24*sin(s/68)+.11*sin(s/33)
  if(course===4)return .61*sin(s/108)+.23*sin(s/49)+.12*sin(s/31)
  if(course===5)return .61*Math.tanh(1.5*sin(s/134))+.32*sin(s/60)
@@ -27,6 +46,10 @@ function roadAngle(s){
  return .55*sin(s/145)+.30*sin(s/79)+.19*sin(s/46)
 }
 function roadHeight(s){
+ return mainHeight(s)+(technical?3.9*sin(s/82+course)+1.1*sin(s/35):0)
+}
+function mainHeight(s){
+ if(course>=6)return [4,6,23,2,4,9][course-6]*sin(s/(course===8?243:157))+2*sin(s/73)+(course===8?.021*s:0)
  if(course===3)return 9*sin(s/143)+3*sin(s/54)
  if(course===4)return 12*sin(s/147)+3*sin(s/89)+s*.012
  if(course===5)return 8*sin(s/110)+4*sin(s/72)
@@ -116,6 +139,46 @@ function landscape(s,side,band){
   }
   if(s%120===0){
    rockStack(at(s,side*93,-9),60,[[0,1],[61,.28],[64,.25],[64,0]],[0x37233c,0xff4015,0xff9736])
+  }
+ }
+}
+function isNight(){return course===1||course===5||course===7||course===10}
+function isRain(){return course===1||course===6}
+function newLandscape(s,side,band){
+ if(course===6||course===7){
+  const rail=course===7
+  band(7,60,-.3,-5,rail?0x111633:0x496e66)
+  band(6.96,6.96,.32,.54,side===1?route().accent:0xffcb77)
+  if(s%32===0)tower(s,side,30,10,22+random()*54)
+  if(!rail&&s%20===0)palm(s,side*11,7+random()*4)
+  if(rail&&side>0){
+   band(10,15,4,4,0x343355);band(10,10,3.3,4,0xbab7ee)
+   if(s%24===0)band(12,12,-2,4,0x464568)
+  }
+ }else if(course===8||course===10){
+  const snow=course===8?0xf8faff:0x7898ba
+  band(7,32,-.2,-1,snow);band(32,80,-1,-8,snow)
+  if(s%12===0)pine(at(s,side*(10+random()*12),-.7),6+random()*12)
+  if(s%48===0){
+   const p=at(s,side*54,-12),h=40+random()*55
+   cone(p,36,h,7,course===8?0x697594:0x1a304e)
+   cone(p.clone().add(new V(0,h*.56,0)),17,h*.49,7,snow)
+  }
+ }else if(course===9){
+  band(7,82,-.3,-2,0xf2bc77)
+  if(s%36===0){
+   const p=at(s,side*37,-2),h=26+random()*110
+   rockStack(p,10,[[0,1],[h*.56,.84],[h*.58,.68],[h,.48],[h*1.14,0]],[0x447688,0xf2bc70,0x85bdca,0xffdc9c])
+   cone(at(s,side*74,-6),42,23,9,0xdb9956)
+  }
+  if(s%28===0)palm(s,side*12,9)
+ }else{
+  band(7,10,0,-.25,0xe5bca1)
+  if(side<0)band(10,14,-.25,-23,0xc89563)
+  else{
+   band(10,60,-.25,-2,0x729759)
+   if(s%16===0)pine(at(s,11),8)
+   if(s%24===0)cone(at(s,50,-8),23,34,8,0xc89b71)
   }
  }
 }

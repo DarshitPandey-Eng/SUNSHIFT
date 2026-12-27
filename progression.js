@@ -56,7 +56,7 @@ const badges=[
  ['Full house','Race six different cars',()=>profile.used.length>=6],
  ['Golden season','Earn 27 stars',()=>totalStars()>=27]
 ]
-const dailyGoal=()=>Math.floor(Date.now()/86400000)%6
+const dailyGoal=()=>Math.floor(Date.now()/86400000)%12
 const dayKey=()=>new Date().toISOString().slice(0,10)
 let current=-1,peak=0,runSettled=false
 function scoreEvent(i){

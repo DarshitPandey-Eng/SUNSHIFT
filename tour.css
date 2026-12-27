@@ -203,3 +203,14 @@ body>#cam.compactSignal video,body>#cam.compactSignal canvas,body>#cam.compactSi
 body>#cam.compactSignal{height:auto;aspect-ratio:auto;min-height:24px}
 body>#cam.compactSignal #signal{position:relative;display:block;padding:5px}
 #hud:not(.inside) #feedback{bottom:40%;font-size:clamp(13px,1.65vw,22px)}
+#routeTabs #atlas{grid-column:1/-1;font-size:12px;min-height:26px;color:var(--lime);border-color:#ffffff42;text-transform:uppercase;letter-spacing:1px}
+#worlds{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin:12px 0}
+#worlds button{padding:12px 6px;display:grid;gap:6px;border-top:3px solid var(--accent);text-align:left}
+#worlds button small{font-size:9px;letter-spacing:.5px;color:var(--accent)}
+#worlds button.selected{background:#25334c}
+@media(max-width:540px){#worlds{grid-template-columns:1fr 1fr}#worlds button{padding:7px}}
+#shiftPair{position:absolute;right:3%;top:43%;display:flex;gap:6px;pointer-events:auto}
+#shiftPair button{font-size:20px;padding:5px;width:43px;background:#091626c9}
+@media(pointer:fine) and (min-width:850px){#shiftPair{display:none}}
+#routes7 button.selected{background:var(--lime);color:#061220}
+#routeInfo{min-height:1.3em;font-size:13px;margin:9px 0}

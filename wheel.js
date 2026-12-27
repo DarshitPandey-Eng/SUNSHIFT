@@ -63,7 +63,7 @@ function incoming(data){
  if(frameCalibration!==calibrationId&&!Array.isArray(data))return
  if(stamp-lastStats>180){
  lastStats=stamp
- $('latency').textContent=(localTracker?'COMPATIBILITY':'WORKER')+' • '+Math.round(lag)+' ms • '+(telemetry?.fps||'–')+' Hz'
+ $('latency').textContent=(localTracker?'COMPATIBILITY':'WORKER')+' • '+Math.round(lag)+' ms • '+(telemetry?.fps||'–')+' Hz'+(telemetry?.advice&&mode==='align'?' • Try '+telemetry.advice:'')
  }
  if(mode==="run"&&lag>450)return
  processHands(data.landmarks||data,performance.now(),data.worldLandmarks)

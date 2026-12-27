@@ -5,14 +5,14 @@ const scene=new T.Scene(),camera=new T.PerspectiveCamera(61,1,.08,1650)
 const renderer=new T.WebGLRenderer({canvas:$('world'),antialias:true,powerPreference:'high-performance'})
 let scale=1,slow=0,fast=0
 function adapt(seconds){
- if(quality===2||seconds<=0)return
+ if(seconds<=0)return
  slow=seconds>.023?slow+1:Math.max(0,slow-2)
  fast=seconds<.018?fast+1:0
  const target=slow>=24?Math.max(.7,scale-.1):fast>=210?Math.min(1,scale+.1):scale
  if(Math.abs(target-scale)>.01){scale=target;slow=fast=0;resize()}
 }
 const resize=()=>{
- renderer.setPixelRatio((quality===2?1:scale)*Math.min(devicePixelRatio,[.8,1.35,2][quality],Math.sqrt([850000,1950000,3500000][quality]/(innerWidth*innerHeight))))
+ renderer.setPixelRatio(scale*Math.min(devicePixelRatio,[.8,1.35,2][quality],Math.sqrt([850000,1950000,3500000][quality]/(innerWidth*innerHeight))))
  renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix()
 }
 onresize=resize;resize()
@@ -21,9 +21,9 @@ const ambient=new T.HemisphereLight(0xfff7ed,0x8388bf,.93);scene.add(ambient)
 const ground=new T.Group();scene.add(ground)
 const sun=new T.DirectionalLight(0xffdfaf,.87);sun.position.set(-70,65,-65);scene.add(sun)
 const sky=new T.Mesh(new T.SphereGeometry(1350,48,24),new T.ShaderMaterial({
- side:T.BackSide,depthWrite:false,uniforms:{haze:{value:new T.Color()},zenith:{value:new T.Color()},night:{value:0},clock:{value:0}},
+ side:T.BackSide,depthWrite:false,uniforms:{haze:{value:new T.Color()},zenith:{value:new T.Color()},aurora:{value:0},night:{value:0},clock:{value:0}},
  vertexShader:'varying vec3 dir;void main(){dir=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
- fragmentShader:`uniform vec3 haze,zenith; uniform float night;uniform float clock;
+ fragmentShader:`uniform vec3 haze,zenith; uniform float aurora;uniform float night;uniform float clock;
  float hash(vec2 x){return fract(sin(dot(x,vec2(127.1,311.7)))*43758.545);}
  float noise(vec2 x){
   vec2 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);
@@ -41,6 +41,11 @@ const sky=new T.Mesh(new T.SphereGeometry(1350,48,24),new T.ShaderMaterial({
  float r=length(d-normalize(vec3(-.38,.175,-1.)));
  c+=(1.-night)*(vec3(.64,.31,.12)*exp(-r*5.)+vec3(.8,.9,.7)*(1.-smoothstep(.056,.059,r)));
  c+=smoothstep(.74,1.,night)*vec3(.8,.89,1.)*(1.-smoothstep(.041,.044,r));
+ if(aurora>.5){
+ float strand=.21+.09*sin(d.x*6.+clock*.26)+.055*sin(13.*d.x+clock*.55);
+ float a=exp(-abs(h-strand)*11.)*(.62+.32*noise(vec2(d.x*160.,clock*.3)));
+ c+=a*mix(vec3(.03,.86,.49),vec3(.4,.12,.84),smoothstep(strand,strand+.21,h));
+ }
  gl_FragColor=vec4(c,1.);}`
 }))
 sky.renderOrder=-2;scene.add(sky)
@@ -111,10 +116,10 @@ function cone(p,r,h,n,col,offset=0){
 }
 function pine(p,h){
  cone(p,h*.055,h*.8,4,0x342c39)
- for(let k=0;k<3;k++)cone(p.clone().add(new V(0,h*(.12+.22*k),0)),h*(.245-k*.047),h*.47,6,course===2?[0x25465b,0x72a4b6,0xd5f7ff][k]:[0x104147,0x145354,0x227061][k])
+ for(let k=0;k<3;k++)cone(p.clone().add(new V(0,h*(.12+.22*k),0)),h*(.245-k*.047),h*.47,6,[2,8,10].includes(course)?[0x25465b,0x72a4b6,0xd5f7ff][k]:[0x104147,0x145354,0x227061][k])
 }
-const tunnel=s=>course===3?s>=3600&&s<3800:course===4?false:course===5?s>=1232&&s<1456:course===1?s>=2800&&s<3020:s>=2020&&s<2380
-const bridge=s=>course===3?s>=1860&&s<2120:course===4?s>=2976&&s<3200:course===5?s>=2160&&s<2740:(s>=600&&s<1000)||(s>=3280&&s<3680)
+const tunnel=s=>course===7?(s%1200>900):course===11?s%960>820:course===3?s>=3600&&s<3800:course===4?false:course===5?s>=1232&&s<1456:course===1?s>=2800&&s<3020:s>=2020&&s<2380
+const bridge=s=>course===6?s%1600>1320:course>=7?false:course===3?s>=1860&&s<2120:course===4?s>=2976&&s<3200:course===5?s>=2160&&s<2740:(s>=600&&s<1000)||(s>=3280&&s<3680)
 function gantry(s,finish){
  for(let side of [-1,1]){
   strip(s,s+1,side*7,side*7,0,7,0x192f44)
@@ -133,7 +138,7 @@ function rebuild(){
  while(ground.children.length){const obj=ground.children[ground.children.length-1];ground.remove(obj);obj.geometry.dispose();obj.material.dispose()}
  seed=81;path();repeatOffset=at(END).sub(at(0))
  const r=route(),u=sky.material.uniforms
- u.haze.value.setHex(r.haze);u.zenith.value.setHex(r.sky);u.night.value=Number(course===1||course===5)
+ u.haze.value.setHex(r.haze);u.zenith.value.setHex(r.sky);u.aurora.value=Number(course===10);u.night.value=Number(isNight())
  scene.fog.color.setHex(r.haze);scene.fog.density=r.fog
  sun.color.setHex(r.sun);sun.intensity=course===1?.52:.86;ambient.intensity=course===1?.74:.96
  lake.material.color.setHex(r.water)
@@ -141,7 +146,7 @@ function rebuild(){
  if(s%8===0)landmarks(s)
  const e=s+4,inside=tunnel(s),span=bridge(s)
  strip(s,e,-7,7,0,0,inside?0x242d40:r.road)
- if(course===1&&!inside){
+ if(isRain()&&!inside){
   // Reflected bands from the illuminated guardrails on wet asphalt.
   for(let d of [-1,1]){
    const t=.5+.5*cos(s*.177)
@@ -183,7 +188,7 @@ function rebuild(){
     band(13,side>0?54:20,-1,side>0?-8:-40,0xc08f61)
     if(s%20===0)palm(s,side*10,6+random()*5)
     if(side>0&&s%16===0)cone(at(s,34,-10),17+random()*6,20+random()*38,8,0xb46149,3)
-   }else if(course>=3){landscape(s,side,band)}else{
+   }else if(course>=6){newLandscape(s,side,band)}else if(course>=3){landscape(s,side,band)}else{
    band(7,18,-.2,-1,0xf6faff);band(18,58,-1,-9,0xc7deee)
    if(s%8===0){
     let l=10+random()*12
@@ -199,9 +204,9 @@ function rebuild(){
    for(let k of [-1,1])quad(sign(.25,1.57+.6*k),sign(.78,1.57+.6*k),sign(1.39,1.57),sign(.86,1.57),0xe0ff30)
   }
  }
- if(course!==1&&course!==5&&s%80===0)for(let side of course===0?[1]:[-1,1]){
+ if((course<6||course===8)&&course!==1&&course!==5&&s%80===0)for(let side of course===0?[1]:[-1,1]){
   const h=90+random()*185,r=h*.92,p=at(s,side*(260+random()*150),-79)
-  cone(p,r,h,8,course===0?0xb67565:0x526681);if(course===2)cone(p.clone().add(new V(0,.71*h,0)),r*.30,h*.30,8,0xfff4ea)
+  cone(p,r,h,8,course===0?0xb67565:0x526681);if([2,8].includes(course))cone(p.clone().add(new V(0,.71*h,0)),r*.30,h*.30,8,0xfff4ea)
  }
  if(s%24===0&&abs(bend(s))>.006)curveBoard(s)
  if(s===0||s===END||s===1600||s===3200)gantry(s,s===END)

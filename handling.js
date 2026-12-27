@@ -17,7 +17,7 @@ function transmission(p,top,dt){
  p.shiftTime=Math.max(0,(p.shiftTime||0)-dt)
  const revs=g=>p.v/top*7600/gearRedlines[g-1]
  const rpm=revs(p.gear)
- if(!p.shiftTime){
+ if(!p.shiftTime&&(!options.stick||lab)){
   if(p.gear<6&&rpm>7100+throttle*250){p.gear++;p.shiftTime=.115}
   else if(p.gear>1&&rpm<3400+throttle*1050&&revs(p.gear-1)<6900){p.gear--;p.shiftTime=.095}
  }
@@ -70,18 +70,24 @@ function driveTick(p,f,cmd,dt){
  const draft=skills.drafting?1.045:1
  // Reserve grip for steering when the driven axle is loaded.
  const load=clamp(abs(steering)*speed+abs(p.lateral)*.025,0,1)
- const traction=1-load*(front?.15:rear?.09:.045)*(2-route().grip)
- const drive=throttle*f.acc*torque*launch*traction*(1-(p.v/(top*draft))**2)-(1-throttle)*(1.45+.00092*p.v*p.v+1.7*p.rpm/8000)-grade*9.8
- const brakeForce=(f.braking??30)*route().grip*p.pressure*(1-.17*load*load)
+ const roadGrip=surfaceGrip(p.s)
+ const loss=Math.max(0,1-roadGrip)
+ const spin=clamp((throttle+(boosting?.45:0))*(load+.54*(1-speed)+loss)-(type==='AWD'?1.06:.78),0,1)
+ p.spin=spin*(options.tcs?.27:1)
+ p.lock=options.absBrake?0:clamp((p.pressure-.78)*4*(load+loss+.15),0,.89)
+ const traction=(1-p.spin*.32)*(1-load*(front?.15:rear?.09:.045)*(2-roadGrip))
+ const limiter=options.stick&&!lab&&p.rpm>=7830
+ const drive=limiter?-5:throttle*f.acc*torque*launch*traction*(1-(p.v/(top*draft))**2)-(1-throttle)*(1.45+.00092*p.v*p.v+1.7*p.rpm/8000)-grade*9.8
+ const brakeForce=(f.braking??30)*roadGrip*p.pressure*(1-p.lock*.31)*(1-.17*load*load)
  const before=p.v
  p.slide=lerp(p.slide||0,Number(!!drifting),1-Math.exp(-dt*(drifting?11:6)))
  const rolling=4*p.slide+(abs(p.x)>5.3?Math.min(15,p.v*.38):0)
- p.v=lab?Math.min(30,p.v+dt*15):clamp(p.v+dt*((braking?0:drive+(boosting?20:0))-brakeForce-rolling),0,top+18)
+ p.v=lab?Math.min(30,p.v+dt*15):clamp(p.v+dt*((braking?0:drive+(boosting&&!limiter?20:0))-brakeForce-rolling),0,top+18)
  if(!lab&&p.v<.18&&(braking||throttle<.01))p.v=0
  const counter=p.lateral*steering<0
- const grip=f.grip*route().grip*(1-p.slide*(rear?.39:.27))*(1-.20*p.pressure-(front?.09:.04)*throttle*load)*(counter&&options.recovery?1+.22*assist:1)
+ const grip=f.grip*roadGrip*(1-p.lock*.68)*(1-p.spin*.29)*(1-p.slide*(rear?.39:.27))*(1-.20*p.pressure-(front?.09:.04)*throttle*load)*(counter&&options.recovery?1+.22*assist:1)
  const slip=clamp(p.v*p.v*k,-50,50)
- const aim=steering*Math.min(13,p.v*.65)*(1.18-speed*(front?.41:.34))*(drifting?1.19:1)
+ const aim=steering*(1-.23*load*speed-(front?.22:0)*p.spin)*Math.min(13,p.v*.65)*(1.18-speed*(front?.41:.34))*(drifting?1.19:1)
  // Keep the higher response until sideways velocity reaches the requested line.
  const catching=cmd.wheel&&!drifting
  const reversal=aim*p.lateral<0
@@ -92,8 +98,9 @@ function driveTick(p,f,cmd,dt){
  p.lateral=clamp(p.lateral,-p.v*.86,p.v*.86)
  p.pitch=lerp(p.pitch||0,clamp((p.v-before)/dt*.002,-.048,.035),1-Math.exp(-dt*9))
  p.roll=lerp(p.roll||0,clamp((force+slip)*.0013,-.07,.07)*Math.min(1,p.v/9),1-Math.exp(-dt*8))
+ suspension(p,dt)
  p.x+=p.lateral*dt
- const yaw=clamp(p.lateral/(14+p.v),-.22,.22)+steering*(.058+p.slide*(rear?.292:.202))*Math.min(1,p.v/7)
+ const yaw=clamp(p.lateral/(14+p.v),-.22,.22)+steering*(.058+(rear?.17:0)*p.spin+p.slide*(rear?.292:.202))*Math.min(1,p.v/7)
  p.yaw=lerp(p.yaw,yaw,dt*(catching?18:counter?12:9))
 }
 let frameMean=1/60,diagnosticAt=-1
@@ -101,5 +108,5 @@ function measureFrame(dt){if(dt>0)frameMean=lerp(frameMean,dt,.08)}
 function diagnostics(){
  if(!options.metrics||elapsed>=diagnosticAt&&elapsed-diagnosticAt<.25)return
  diagnosticAt=elapsed
- $('diag').textContent=Math.round(1/frameMean)+' FPS   /   '+Math.round((quality===2?1:scale)*100)+'% RENDER'+(hand.active?'   /   '+Math.round(lag)+' ms AI':'')
+ $('diag').textContent=Math.round(1/frameMean)+' FPS   /   '+Math.round((scale)*100)+'% RENDER'+(hand.active?'   /   '+Math.round(lag)+' ms AI':'')
 }

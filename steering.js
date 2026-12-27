@@ -6,13 +6,13 @@ function responsiveAngle(){
   const diff=raw-value,p=responseProfile()
   const rate=dt>0&&dt<200?(raw-previous)*1000/dt:0
   const reversing=raw*value<0&&abs(diff)>.083
-  const snap=reversing||abs(diff)>.18||abs(rate)>2.4&&abs(diff)>.065
+  const snap=abs(diff)>.092&&abs(rate)>1.65||reversing||abs(diff)>.18||abs(rate)>2.4&&abs(diff)>.065
   const tau=lerp(p.smooth,p.fast,clamp((abs(diff)-.012)/.135,0,1))
   const alpha=snap||dt<=0||dt>200?1:1-Math.exp(-dt/tau)
   value+=diff*alpha
   let lead=0
   if(options.predict&&!snap&&rate*velocity>0&&abs(rate)>.36&&abs(raw)>.04)
-   lead=clamp(rate*Math.min(.024,lag*.00048),-.042,.042)
+   lead=clamp((.7*rate+.3*velocity)*Math.min(.03,lag*.00052),-.042,.042)
   velocity=rate;previous=raw;stamp=now
   return value+lead
  }
@@ -35,10 +35,11 @@ function steerSample(raw,now,partial=false){
  const single=options.hands===1
  const dead=Math.max(options.deadzone*PI/180,Math.min(.072,spread*2.6))
  // Re-centre only inside the dead zone. Deliberate steering stays held.
- if(!partial&&abs(raw)<dead*.63&&abs(hand.axis)<.015)neutral+=raw*.012
+ if(!partial&&abs(raw)<dead*.63&&abs(hand.axis)<.015)neutral+=raw*clamp(.32/(telemetry?.fps||30),.004,.04)
  const a=filteredAngle(raw,now)
  const range=single?.61*options.range/28:options.range*PI/180
- const linear=clamp((abs(a)-dead)*options.sensitivity*.01/(range-dead),0,1)
+ const symmetry=options.learnRange&&learnt?.balance?clamp(learnt.balance,.82,1.18):1
+ const linear=clamp((abs(a)-dead)*options.sensitivity*.01/((range-dead)*(a<0?symmetry:2-symmetry)),0,1)
  hand.axis=Math.sign(a)*linear*lerp([.78,.96,1][options.precision],1,linear)
  if(abs(hand.axis)>.85){
   if(hand.hardSince===null)hand.hardSince=now
@@ -47,7 +48,7 @@ function steerSample(raw,now,partial=false){
  if(practising)$('testSteer').textContent='Steering  '+Math.round(hand.axis*100)+'%'
 }
 function partialWheel(p,now,ratio){
- if(!anchor||options.hands!==2||p.length!==1||now-hand.full>185||training)return false
+ if(!anchor||options.hands!==2||p.length!==1||now-hand.full>clamp(150+lag*.63,185,245)||training)return false
  const [x,y]=p[0],dx=x-anchor.x
  if(abs(dx)<anchor.r*.21||abs(dx)>anchor.r*1.8)return false
  const angle=Math.atan2((y-anchor.y)*Math.sign(dx)*ratio,abs(dx))
@@ -80,7 +81,7 @@ function guide(now,raw,poses){
   const range=(t.turns[0]+t.turns[1])/2
   if(single)options.sensitivity=clamp(Math.round(61/range),65,150)
   else options.range=clamp(Math.round(range*180/PI*responseProfile().range/36),20,55)
-  learnt={thumb:t.thumb,open:t.open,grip:gripBase}
+  learnt={balance:t.turns[0]/range,thumb:t.thumb,open:t.open,grip:gripBase}
   try{localStorage.setItem(trainingKey(),JSON.stringify(learnt))}catch{}
   applySettings();training=null;calibration()
  }

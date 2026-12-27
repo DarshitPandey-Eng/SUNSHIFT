@@ -18,7 +18,7 @@ if __name__ == '__main__':
                 raise
     with server:
         url = 'http://127.0.0.1:%d/' % server.server_port
-        print('Sunshift V6.0  |  '+url+'  |  Close this window to stop.', flush=True)
+        print('Sunshift V7.0  |  '+url+'  |  Close this window to stop.', flush=True)
         webbrowser.open(url)
         try:
             server.serve_forever()

@@ -1,10 +1,22 @@
-# Sunshift Racing 6.0 · Afterglow
+# Sunshift Racing 7.0 · Velocity
 
 **Turn your hands into a steering wheel.**
 
 Sunshift is a 3D arcade racer that runs in your browser. Hold your hands up to a webcam and tilt them to steer. You can also race with a keyboard or touch controls without granting camera access.
 
-## New in Afterglow
+## New in Velocity
+
+Use **All 12 worlds** above the route buttons. Select **Main** for the original course or **Technical** for more turns and changes in elevation. Choose a world to return to the garage. The layouts keep separate records. World Tour uses Main. Previous records, progress and settings remain in your browser on the same site and port.
+
+In **Settings → Transmission and cockpit**, choose automatic or manual gears. Manual uses Q to downshift and E to upshift, or the − and + buttons on touchscreens. Downshifts that would over-rev the engine are blocked. Shift down after slowing and start in first gear. ABS and traction control are enabled initially. For more slip, try disabling traction control on a rear-wheel-drive car. Cosmetic scratches reset when you restart.
+
+Press 2 for cockpit. Adjust seat height, field of view and driver gloves in Settings. Side mirrors show the edges of the rear camera on wide screens. The car determines whether the dash uses needle gauges or a shift light strip. Glove motion represents steering and shifts, independent of webcam video.
+
+Choose **AI wheel → Personalise wheel** and turn comfortably in both directions. The game learns your left and right steering ranges. The camera readout recommends a sampling mode after enough frames. Low power mode under Race and display limits rendering to about 30 FPS and uses Performance graphics. The camera and physics keep their own timing.
+
+Use **Settings → Save offline** while online on HTTPS or localhost. Wait for confirmation, then return to the same URL in the same browser. The offline copy includes the camera model. Your browser may clear cached files if space is low. Opening the HTML directly does not enable this feature.
+
+## Traffic and controls
 
 **Relay** gives you 44 seconds to reach the first checkpoint. Cross the 1.6 km and 3.2 km checkpoints to add 25 seconds each. A clean stage adds another four seconds at these checkpoints. A close pass adds one second. Finish with time left for 100 points per second. Three contacts end the run. Stage splits appear on the results screen.
 
@@ -133,17 +145,24 @@ If tracking drops, the car brakes and then pauses for recalibration. Return to t
 
 - **Pacific Coast** has dry roads and sweeping bends at sunset.
 - **Neon District** has rain, reduced grip and illuminated city streets.
-- **Alpine Fury** has snow, tight turns and the lowest grip of the three courses.
+- **Alpine Fury** has snow, tight turns and reduced grip.
 
 - **Red Canyon** winds between sandstone mesas and desert cacti.
 - **Sakura Pass** climbs through flowering trees and vermilion gates.
 - **Ember Rift** crosses lava channels and basalt towers at night.
 
+- **Mumbai Expressway** has wet stretches, flyovers and denser traffic.
+- **Tokyo Midnight** runs alongside an elevated train line.
+- **Swiss Alps** adds steep climbs, waterfalls and hairpins.
+- **Dubai Skyline** has long straights with changing dust visibility.
+- **Nordic Aurora** has bright ice patches with very low grip.
+- **Italian Riviera** combines coastal villages with cliffside tunnels.
+
 Each course is 4.8 km long. Earn one star to advance to the next World Tour round. Rounds 3, 6 and 9 unlock the Solstice S, Pulse X and Spectre LM. Visit the **Workshop** to change paint, stripes, wheel colour and the rear wing. Spend level-up points on the engine, tyres and brakes, or reassign them to try another setup.
 
 Open **LV** to see your daily course, personal stats and 12 achievements. Progress, preferences and best runs are stored in the current browser and are specific to the site address. Clearing site data removes them.
 
-## Camera troubleshooting in 6.0
+## Camera troubleshooting in 7.0
 
 Open the game directly in a current Chrome or Edge tab on HTTPS or localhost. Select AI Wheel. Allow camera access. The preview should appear before local hand tracking finishes loading. Keep the tab visible while it loads. A progress label shows the compressed model download. Compatibility mode runs detection on the main thread at a lower rate if the worker fails.
 

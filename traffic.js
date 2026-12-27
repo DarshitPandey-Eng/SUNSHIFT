@@ -40,7 +40,7 @@ function commuter(i){
  group.add(body);scene.add(group);group.visible=false
  const indicator=new T.Mesh(new T.BoxGeometry(.25,.18,.08),new T.MeshBasicMaterial({color:0xffc329}))
  indicator.visible=false;body.add(indicator)
- return {group,body,wheels:[],jets:[],lamps:[],indicator}
+ return {paintColor:paint,group,body,wheels:[],jets:[],lamps:[],indicator}
 }
 function startTraffic(){
  written=0;sampled=-1
@@ -52,7 +52,7 @@ function fillTraffic(){
  while(f.tail<player.s+350&&(endless||f.tail<END-50)){
   const stage=Math.min(2,Math.floor((f.tail+f.laps*END)/1600))
   f.tail+=f.n===0?55:-Math.min(9,f.laps*3)+[99,84,72][options.skill]-stage*10+rand()*20
-  const pair=f.n>1&&rand()<.24+stage*.16+options.skill*.09
+  const pair=f.n>1&&rand()<.24+(course===6?.12:0)+stage*.16+options.skill*.09
   const gap=clamp(f.gap+(rand()<.5?-1:1),0,2)
   const blocked=[0,1,2].filter(i=>i!==gap)
   if(!pair)blocked.splice(rand()<.5?0:1,1)
